@@ -194,13 +194,17 @@ func _finish_round(winner_slot: int, reason: String = "") -> void:
 	orca_emergence.stop_events()
 	airdrop_manager.stop_events()
 	pause_menu.dismiss()
-	get_tree().paused = true
 	var winner: Penguin
 	for character in players.get_children():
 		var penguin := character.get_child(0) as Penguin
 		if penguin != null and penguin.player_index == winner_slot:
 			winner = penguin
 			break
+	for character in players.get_children():
+		var penguin := character.get_child(0) as Penguin
+		if penguin != null and penguin.is_eliminated and is_instance_valid(penguin.body):
+			penguin.body.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 	$ArenaHUD.hide()
 	round_result.show_result(winner_slot, reason, $SharedCamera, winner)
 

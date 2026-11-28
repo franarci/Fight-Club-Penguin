@@ -51,6 +51,7 @@ var player_palette_instance: ShaderMaterial
 @export var shield_damage_cell_size := Vector2i(80, 80)
 @export var shield_damage_margin := Vector2i.ZERO
 @export var shield_damage_separation := Vector2i.ZERO
+@export_range(0.5, 3.0, 0.05) var shield_coverage_multiplier := 1.5
 ## Zero-based sheet index; 4 means the fifth cell starts the breaking animation.
 @export_range(1, 255, 1) var shield_break_animation_start_frame := 4
 @export var shield_visual_scale := Vector2.ONE
@@ -847,22 +848,55 @@ func _setup_shield() -> void:
 		_shield_visual.sprite_frames = shield_frames
 		_shield_visual.animation = &"integridad"
 		_shield_visual.speed_scale = 0.0
-		_shield_visual.position = shield_visual_offset
-		_shield_visual.scale = shield_visual_scale
-		_shield_visual.z_index = shield_visual_z_index
 		_shield_visual.hide()
 		add_child(_shield_visual)
 		_shield_visual.animation_finished.connect(_on_shield_animation_finished)
-	else:
-		_shield_visual.position = shield_visual_offset
-		_shield_visual.scale = shield_visual_scale
-		_shield_visual.z_index = shield_visual_z_index
 	if not is_instance_valid(_shield_duration_timer):
 		_shield_duration_timer = Timer.new()
 		_shield_duration_timer.name = "ShieldDurationTimer"
 		_shield_duration_timer.one_shot = true
 		_shield_duration_timer.timeout.connect(_on_shield_duration_timeout)
 		add_child(_shield_duration_timer)
+	_apply_shield_visual_transform()
+
+
+func _apply_shield_visual_transform() -> void:
+	if not is_instance_valid(_shield_visual):
+		return
+	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
+	var frame_size := Vector2(shield_damage_cell_size).max(Vector2.ONE)
+	_shield_visual.position = _get_shield_visual_position()
+	_shield_visual.scale = (_get_shield_visual_world_size() / frame_size) / inherited_scale
+	_shield_visual.z_index = shield_visual_z_index
+
+
+func fit_shield_form_effect(effect: AnimatedSprite2D) -> void:
+	if not is_instance_valid(effect) or effect.sprite_frames == null:
+		return
+	var animation := effect.animation
+	var frame_count := effect.sprite_frames.get_frame_count(animation)
+	if frame_count <= 0:
+		return
+	var texture := effect.sprite_frames.get_frame_texture(animation, 0)
+	if texture == null:
+		return
+	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
+	effect.position = _get_shield_visual_position()
+	effect.scale = (_get_shield_visual_world_size() / texture.get_size()) / inherited_scale
+
+
+func _get_shield_visual_position() -> Vector2:
+	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
+	var body_bounds := body.transform * get_body_display_rect()
+	return body_bounds.get_center() + shield_visual_offset / inherited_scale
+
+
+func _get_shield_visual_world_size() -> Vector2:
+	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
+	var body_bounds := body.transform * get_body_display_rect()
+	var body_world_size := body_bounds.size * inherited_scale
+	var body_diameter := maxf(body_world_size.x, body_world_size.y)
+	return Vector2.ONE * body_diameter * shield_coverage_multiplier * shield_visual_scale
 
 
 func _absorb_shield_hit() -> void:

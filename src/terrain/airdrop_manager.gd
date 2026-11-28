@@ -460,6 +460,7 @@ func _on_field_reward_collected(kind: FieldReward.RewardKind, penguin: Penguin, 
 	var effect_sprite := _spawn_pickup_effect(penguin, effect_scene)
 	if delay_shield_visual:
 		if is_instance_valid(effect_sprite):
+			penguin.fit_shield_form_effect(effect_sprite)
 			effect_sprite.offset = shield_form_effect_offset
 			effect_sprite.animation_finished.connect(_on_shield_form_effect_finished.bind(effect_sprite, penguin), CONNECT_ONE_SHOT)
 		else:

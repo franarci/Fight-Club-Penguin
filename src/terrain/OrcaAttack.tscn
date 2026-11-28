@@ -7,7 +7,6 @@
 [ext_resource type="AudioStream" uid="uid://c3bkvwgqx45dx" path="res://assets/audio/orca/slide.mp3" id="5_slide"]
 [ext_resource type="AudioStream" uid="uid://bxnkt8lfxdlf6" path="res://assets/audio/orca/slide-2.mp3" id="6_crack"]
 [ext_resource type="AudioStream" uid="uid://bcmafac3yq0da" path="res://assets/audio/orca/water-diving.mp3" id="7_dive"]
-[ext_resource type="Script" uid="uid://c5dy4x1h65h4l" path="res://src/terrain/orca_hitbox_preview.gd" id="8_hitbox_preview"]
 
 [node name="OrcaAttack" type="Node2D" unique_id=899774740]
 script = ExtResource("1_attack")
@@ -45,9 +44,3 @@ z_index = 4095
 scale = Vector2(1.9, 1.9)
 sprite_frames = ExtResource("2_attack_frames")
 animation = &"E_arrastre"
-
-[node name="HitboxPreview" type="Node2D" parent="." unique_id=542678805]
-z_index = 4096
-script = ExtResource("8_hitbox_preview")
-half_length = 148.2
-half_width = 60.8
