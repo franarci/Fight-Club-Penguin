@@ -6,6 +6,7 @@ signal hit(target: Node2D, amount: float, source: Node2D, hit_direction: Vector2
 @export_category("Projectile")
 @export var speed: float = 800.0
 @export var damage: float = 10.0
+var shield_damage: float = -1.0
 @export_range(0.01, 30.0) var lifetime: float = 2.0
 @export_flags_2d_physics var collision_mask: int = 1
 @export var remove_offscreen: bool = true
@@ -22,13 +23,16 @@ var _excluded: Array[RID] = []
 
 # Set launch data before entering the tree; @onready children exist after add_child.
 func initialize(container: Node, spawn_position: Vector2, p_direction: Vector2,
-		p_shooter: Node2D = null, p_speed: float = -1.0, p_damage: float = -1.0) -> void:
+		p_shooter: Node2D = null, p_speed: float = -1.0, p_damage: float = -1.0,
+		p_shield_damage: float = -1.0) -> void:
 	direction = p_direction.normalized()
 	shooter = p_shooter
 	if p_speed >= 0.0:
 		speed = p_speed
 	if p_damage >= 0.0:
 		damage = p_damage
+	if p_shield_damage >= 0.0:
+		shield_damage = p_shield_damage
 	container.add_child(self)
 	global_position = spawn_position
 	global_rotation = direction.angle()
@@ -82,7 +86,10 @@ func _handle_hit(target: Node2D) -> void:
 	var source: Node2D = shooter if is_instance_valid(shooter) else null
 	hit.emit(target, damage, source, direction)
 	if target.has_method("receive_damage"):
-		target.receive_damage(damage, source, direction)
+		if target is Penguin:
+			target.receive_damage(damage, source, direction, shield_damage if shield_damage >= 0.0 else damage)
+		else:
+			target.receive_damage(damage, source, direction)
 	elif target.has_method("notify_hit"):
 		target.notify_hit()
 

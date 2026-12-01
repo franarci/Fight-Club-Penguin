@@ -461,6 +461,9 @@ position = Vector2(-1.6, 11.2)
 rotation = 1.5707964
 shape = SubResource("BodyContactShape")
 
+[node name="Hitbox" parent="PenguinBase" index="2" unique_id=446355126]
+scale = Vector2(0.4, 0.4)
+
 [node name="FeetMarker" parent="PenguinBase" index="3" unique_id=47077882]
 visible = false
 

@@ -11,7 +11,8 @@
 [ext_resource type="AudioStream" uid="uid://bcpbt78i0wiac" path="res://assets/audio/penguin_dash.wav" id="9_dash_sound"]
 [ext_resource type="AudioStream" uid="uid://ct2m2vld531ti" path="res://assets/audio/penguin-explosion.mp3" id="10_death_sound"]
 [ext_resource type="AudioStream" uid="uid://bwnopwnja7nqb" path="res://assets/audio/penguin_dash_push.wav" id="11_dash_push_sound"]
-[ext_resource type="AudioStream" path="res://assets/field_rewards/audio/shield_broken.mp3" id="12_shield_broken"]
+[ext_resource type="AudioStream" uid="uid://bexlob11i4cbu" path="res://assets/field_rewards/audio/shield_broken.mp3" id="12_shield_broken"]
+[ext_resource type="AudioStream" uid="uid://dpq78l4va6v0w" path="res://assets/field_rewards/audio/shield_hit.mp3" id="13_shield_hit"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3sbks"]
 radius = 4.0
@@ -24,6 +25,7 @@ height = 36.0
 [node name="PenguinBase" type="CharacterBody2D" unique_id=1683410569]
 motion_mode = 1
 script = ExtResource("1_s4b7q")
+shield_hit_volume_db = 5.0
 ice_friction = 80.815
 
 [node name="Body" type="AnimatedSprite2D" parent="." unique_id=1076287710]
@@ -33,11 +35,9 @@ position = Vector2(0, 10)
 shape = SubResource("CapsuleShape2D_3sbks")
 
 [node name="Hitbox" type="Area2D" parent="." unique_id=446355126]
-collision_layer = 1
 collision_mask = 0
-monitorable = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=195281580]
 position = Vector2(0, 12)
 shape = SubResource("DamageCapsule")
 
@@ -95,27 +95,33 @@ script = ExtResource("5_ypmey")
 script = ExtResource("7_damage_feedback")
 
 [node name="HitAudio" type="AudioStreamPlayer" parent="DamageFeedback" unique_id=1643377228]
-bus = &"FX"
 stream = ExtResource("8_squawk")
+bus = &"FX"
 
 [node name="DashAudio" type="AudioStreamPlayer" parent="." unique_id=297456650]
-bus = &"FX"
 stream = ExtResource("9_dash_sound")
 volume_db = -10.012
+bus = &"FX"
 
 [node name="DashPushAudio" type="AudioStreamPlayer" parent="." unique_id=814178080]
-bus = &"FX"
 stream = ExtResource("11_dash_push_sound")
 volume_db = 6.22
+bus = &"FX"
 
 [node name="DeathAudio" type="AudioStreamPlayer" parent="." unique_id=617620160]
-bus = &"FX"
 stream = ExtResource("10_death_sound")
 volume_db = -15.029
-
-[node name="ShieldBreakAudio" type="AudioStreamPlayer" parent="."]
 bus = &"FX"
+
+[node name="ShieldBreakAudio" type="AudioStreamPlayer" parent="." unique_id=588281602]
 stream = ExtResource("12_shield_broken")
+volume_db = 14.0
+bus = &"FX"
+
+[node name="ShieldHitAudio" type="AudioStreamPlayer" parent="." unique_id=891995586]
+stream = ExtResource("13_shield_hit")
+max_polyphony = 8
+bus = &"FX"
 
 [connection signal="timeout" from="RespawnTimer" to="." method="_on_respawn_timer_timeout"]
 [connection signal="timeout" from="DashCooldown" to="." method="_on_dash_cooldown_timeout"]

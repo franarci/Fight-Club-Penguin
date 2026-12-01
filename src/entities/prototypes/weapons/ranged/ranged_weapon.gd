@@ -116,7 +116,8 @@ func attack() -> void:
 		shot_direction,
 		wielder,
 		ranged_data.projectile_speed,
-		ranged_data.damage
+		ranged_data.damage,
+		ranged_data.damage * ranged_data.shield_damage_multiplier
 	)
 	if ranged_data.recoil_strength > 0.0 and wielder is Penguin:
 		var shooter := wielder as Penguin

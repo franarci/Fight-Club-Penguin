@@ -1,6 +1,9 @@
 extends Area2D
 class_name FieldReward
 
+## Dedicated layer so charged harpoons can query rewards without changing normal combat masks.
+const HARPOON_PULLABLE_LAYER := 1 << 5
+
 enum RewardKind { FISH, EXTRA_LIFE, ICE_SHIELD }
 
 signal collected(kind: RewardKind, penguin: Penguin, reward: FieldReward)
@@ -22,6 +25,8 @@ var _collection_pending := false
 var _locked_out_penguin_ids: Dictionary = {}
 var _visual: Node2D
 var _visual_rest_position := Vector2.ZERO
+var _pull_target: Node2D
+var _pull_speed := 0.0
 
 
 func configure(
@@ -48,10 +53,10 @@ func configure(
 	float_frequency = maxf(bob_frequency, 0.0)
 	_float_phase = randf_range(0.0, TAU) if randomize_bob_phase else 0.0
 	top_level = true
-	collision_layer = 0
+	collision_layer = HARPOON_PULLABLE_LAYER
 	collision_mask = 1
 	monitoring = true
-	monitorable = false
+	monitorable = true
 	z_as_relative = false
 	z_index = depth_z_index
 
@@ -76,6 +81,23 @@ func configure(
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+
+
+func _physics_process(delta: float) -> void:
+	if _collected:
+		return
+	if is_instance_valid(_pull_target) and _pull_speed > 0.0:
+		global_position = global_position.move_toward(_pull_target.global_position, _pull_speed * delta)
+	elif _pull_target != null:
+		_pull_target = null
+		_pull_speed = 0.0
+
+
+func on_harpoon_pull(puller: Node2D, speed: float) -> void:
+	if _collected or _collection_pending or not is_instance_valid(puller):
+		return
+	_pull_target = puller
+	_pull_speed = maxf(speed, 0.0)
 
 
 func exclude_penguins_until_they_leave(penguins: Array[Penguin]) -> void:

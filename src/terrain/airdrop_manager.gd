@@ -49,7 +49,8 @@ const PLANE_DIRECTIONS := [
 @export_range(0.0, 3.0, 0.05) var reward_spawn_delay := 0.36
 @export_range(0.0, 1.0, 0.05) var fish_healing_fraction := 0.5
 @export_range(0.1, 60.0, 0.5) var shield_duration := 12.0
-@export_range(1, 20, 1) var shield_hits_to_break := 5
+## Total damage the shield can absorb. Each weapon's shield damage multiplier adjusts its contribution.
+@export_range(1.0, 1000.0, 1.0) var shield_max_health := 100.0
 ## Vertical travel in pixels; set to 0 to disable floating.
 @export_range(0.0, 30.0, 0.5) var reward_float_amplitude := 5.0
 ## Complete up-and-down cycles per second.
@@ -453,7 +454,7 @@ func _on_field_reward_collected(kind: FieldReward.RewardKind, penguin: Penguin, 
 			_reward_audio.play()
 			effect_scene = extra_life_effect_scene
 		FieldReward.RewardKind.ICE_SHIELD:
-			penguin.activate_shield(shield_duration, shield_hits_to_break, true)
+			penguin.activate_shield(shield_duration, shield_max_health, true)
 			_shield_form_audio.play()
 			effect_scene = shield_form_effect_scene
 			delay_shield_visual = true

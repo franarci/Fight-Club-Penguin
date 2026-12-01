@@ -58,6 +58,14 @@ var player_palette_instance: ShaderMaterial
 @export var shield_visual_offset := Vector2(0.0, -2.0)
 @export_range(0, 64, 1) var shield_visual_z_index := 12
 @export_range(1.0, 60.0, 1.0) var shield_break_animation_fps := 14.0
+## Shield damage applied by instant hazards such as the orca or falling box.
+@export_range(0.0, 1000.0, 1.0) var shield_life_loss_damage := 40.0
+
+@export_category("Shield Audio")
+## Per-instance gain for shield impact audio, before the shared FX bus.
+@export_range(-24.0, 24.0, 0.5) var shield_hit_volume_db := 14.0
+## Per-instance gain for shield break audio, before the shared FX bus.
+@export_range(-24.0, 24.0, 0.5) var shield_break_volume_db := 14.0
 
 @onready var respawn_timer: Timer = $RespawnTimer
 @onready var original_collision_layer: int = collision_layer
@@ -73,8 +81,8 @@ var protection_left := 0.0
 var shield_active := false
 var _shield_visual_ready := false
 var _shield_time_left := 0.0
-var _shield_hits_to_break := 5
-var _shield_hits_received := 0
+var _shield_max_health := 100.0
+var _shield_health := 0.0
 var _shield_visual: AnimatedSprite2D
 var _shield_duration_timer: Timer
 var hit_animation_active := false
@@ -95,6 +103,7 @@ var original_penguin_scale := Vector2.ONE
 @onready var dash_push_audio: AudioStreamPlayer = $DashPushAudio
 @onready var death_audio: AudioStreamPlayer = $DeathAudio
 @onready var shield_break_audio: AudioStreamPlayer = $ShieldBreakAudio
+@onready var shield_hit_audio: AudioStreamPlayer = $ShieldHitAudio
 @onready var standing_weapon_position: Vector2 = $Weapon.position
 @onready var standing_arm_position: Vector2 = arm.position if arm != null else Vector2.ZERO
 
@@ -285,6 +294,8 @@ func _ready() -> void:
 		return
 	if not body.animation_finished.is_connected(_on_body_animation_finished):
 		body.animation_finished.connect(_on_body_animation_finished)
+	shield_hit_audio.volume_db = shield_hit_volume_db
+	shield_break_audio.volume_db = shield_break_volume_db
 	_setup_shield()
 	set_health(max_health)
 	body.sprite_frames = p_spriteframes
@@ -687,12 +698,13 @@ func receive_push(direction: Vector2, strength: float = -1.0) -> void:
 
 
 # Shared entry point for projectile, melee, and future environmental damage.
-func receive_damage(amount: float, source: Node2D = null, direction: Vector2 = Vector2.ZERO) -> bool:
+func receive_damage(amount: float, source: Node2D = null, direction: Vector2 = Vector2.ZERO, shield_damage: float = -1.0) -> bool:
 	if is_dead or protection_left > 0.0 or amount <= 0.0 or source == self:
 		return false
 	if shield_active:
-		_absorb_shield_hit()
-		return false
+		_absorb_shield_damage(shield_damage if shield_damage >= 0.0 else amount)
+		# A shield blocks health damage, but the hit still connects physically.
+		return true
 	set_health(current_health - amount)
 	damage_feedback.play_hit_sound()
 	if current_health <= 0.0:
@@ -710,11 +722,11 @@ func set_health(value: float) -> void:
 	health_changed.emit(current_health, max_health)
 
 
-func lose_life(from_damage: bool = false, squashed: bool = false) -> void:
+func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield: bool = false) -> void:
 	if is_dead:
 		return
-	if shield_active and (from_damage or squashed):
-		_absorb_shield_hit()
+	if shield_active and (from_damage or squashed) and not bypass_shield:
+		_absorb_shield_damage(shield_life_loss_damage)
 		return
 	_clear_shield()
 	# Set the guard before signals/overlaps can cause a second death this frame.
@@ -784,15 +796,15 @@ func _on_squash_tween_finished() -> void:
 	squash_finished.emit()
 
 
-func activate_shield(duration: float, hits_to_break: int = 5, hide_until_formed: bool = false) -> void:
+func activate_shield(duration: float, max_health: float = 100.0, hide_until_formed: bool = false) -> void:
 	if not is_node_ready() or is_dead or is_eliminated:
 		return
 	if not is_instance_valid(_shield_visual):
 		_setup_shield()
 	shield_active = true
 	_shield_time_left = maxf(duration, 0.1)
-	_shield_hits_to_break = maxi(hits_to_break, 1)
-	_shield_hits_received = 0
+	_shield_max_health = maxf(max_health, 1.0)
+	_shield_health = _shield_max_health
 	_shield_visual_ready = not hide_until_formed
 	shield_break_audio.stop()
 	_shield_visual.show()
@@ -814,7 +826,7 @@ func reveal_shield() -> void:
 		return
 	_shield_visual.animation = &"integridad"
 	_shield_visual.speed_scale = 0.0
-	_shield_visual.frame = mini(_shield_hits_received, 3)
+	_shield_visual.frame = _get_shield_damage_frame()
 	_shield_visual.show()
 
 
@@ -899,11 +911,12 @@ func _get_shield_visual_world_size() -> Vector2:
 	return Vector2.ONE * body_diameter * shield_coverage_multiplier * shield_visual_scale
 
 
-func _absorb_shield_hit() -> void:
+func _absorb_shield_damage(amount: float) -> void:
 	if not shield_active:
 		return
-	_shield_hits_received += 1
-	if _shield_hits_received >= _shield_hits_to_break:
+	shield_hit_audio.play()
+	_shield_health = maxf(0.0, _shield_health - maxf(amount, 0.0))
+	if _shield_health <= 0.0:
 		shield_active = false
 		_shield_time_left = 0.0
 		_shield_duration_timer.stop()
@@ -914,7 +927,14 @@ func _absorb_shield_hit() -> void:
 		return
 	_shield_visual.speed_scale = 0.0
 	_shield_visual.play(&"integridad")
-	_shield_visual.frame = mini(_shield_hits_received, 3)
+	_shield_visual.frame = _get_shield_damage_frame()
+
+
+func _get_shield_damage_frame() -> int:
+	var total_frames := maxi(shield_damage_columns * shield_damage_rows, 2)
+	var integrity_frames := clampi(shield_break_animation_start_frame, 1, total_frames - 1)
+	var damage_fraction := 1.0 - clampf(_shield_health / maxf(_shield_max_health, 1.0), 0.0, 1.0)
+	return clampi(floori(damage_fraction * integrity_frames), 0, integrity_frames - 1)
 
 
 func _on_shield_duration_timeout() -> void:
