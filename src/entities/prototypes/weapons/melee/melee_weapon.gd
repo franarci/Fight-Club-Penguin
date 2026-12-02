@@ -300,6 +300,7 @@ func perform_charged_attack() -> void:
 	if charged_wave_scene != null and is_instance_valid(wielder.get_parent()):
 		play_charged_impact_sound()
 		var wave := charged_wave_scene.instantiate() as Node2D
+		wave.set_meta("match_end_effect_owner", wielder)
 		wielder.get_parent().add_child(wave)
 		wave.global_position = impact_point
 	var query := PhysicsShapeQueryParameters2D.new()

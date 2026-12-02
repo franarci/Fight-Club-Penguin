@@ -117,7 +117,8 @@ func attack() -> void:
 		wielder,
 		ranged_data.projectile_speed,
 		ranged_data.damage,
-		ranged_data.damage * ranged_data.shield_damage_multiplier
+		ranged_data.damage * ranged_data.shield_damage_multiplier,
+		ranged_data.automatic
 	)
 	if ranged_data.recoil_strength > 0.0 and wielder is Penguin:
 		var shooter := wielder as Penguin
@@ -142,6 +143,7 @@ func play_muzzle_flash(direction: Vector2) -> void:
 	if muzzle_flash_scene == null:
 		return
 	var flash := muzzle_flash_scene.instantiate() as AnimatedSprite2D
+	flash.set_meta("match_end_effect_owner", wielder)
 	add_child(flash)
 	flash.global_position = get_muzzle_global_position()
 	# Align the bright core with the barrel tip and make the plume extend along the shot.

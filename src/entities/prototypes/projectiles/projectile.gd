@@ -17,6 +17,7 @@ var shield_damage: float = -1.0
 
 var direction := Vector2.RIGHT
 var shooter: Node2D
+var continue_after_match_end := false
 var _active := false
 var _removed := false
 var _excluded: Array[RID] = []
@@ -24,9 +25,10 @@ var _excluded: Array[RID] = []
 # Set launch data before entering the tree; @onready children exist after add_child.
 func initialize(container: Node, spawn_position: Vector2, p_direction: Vector2,
 		p_shooter: Node2D = null, p_speed: float = -1.0, p_damage: float = -1.0,
-		p_shield_damage: float = -1.0) -> void:
+		p_shield_damage: float = -1.0, p_continue_after_match_end: bool = false) -> void:
 	direction = p_direction.normalized()
 	shooter = p_shooter
+	continue_after_match_end = p_continue_after_match_end
 	if p_speed >= 0.0:
 		speed = p_speed
 	if p_damage >= 0.0:
