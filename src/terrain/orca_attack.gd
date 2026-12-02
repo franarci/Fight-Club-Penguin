@@ -16,12 +16,10 @@ enum Phase { JUMPING, CROSSING, DIVING }
 @export_range(24.0, 180.0, 2.0) var hitbox_half_length := 78.0:
 	set(value):
 		hitbox_half_length = value
-		_refresh_hitbox_preview()
 
 @export_range(12.0, 100.0, 2.0) var hitbox_half_width := 32.0:
 	set(value):
 		hitbox_half_width = value
-		_refresh_hitbox_preview()
 
 @export_group("Animación")
 @export_range(0, 255, 1) var jump_start_frame := 16
@@ -44,14 +42,12 @@ enum Phase { JUMPING, CROSSING, DIVING }
 		sprite_scale = clampf(value, 0.25, 2.0)
 		if is_instance_valid(_sprite):
 			_sprite.scale = Vector2.ONE * sprite_scale
-		_refresh_hitbox_preview()
 
 @export_group("Previsualización en editor")
 @export_enum("E", "SE", "S", "SO", "O", "NO", "N", "NE") var preview_direction := "E":
 	set(value):
 		preview_direction = value
 		_refresh_editor_preview()
-		_refresh_hitbox_preview()
 @export_enum("salto", "arrastre", "mordida", "zambullida") var preview_action := "arrastre":
 	set(value):
 		preview_action = value
@@ -67,14 +63,11 @@ enum Phase { JUMPING, CROSSING, DIVING }
 @export var show_hitbox_preview := true:
 	set(value):
 		show_hitbox_preview = value
-		_refresh_hitbox_preview()
 @export var show_hitbox_in_gameplay := false:
 	set(value):
 		show_hitbox_in_gameplay = value
-		_refresh_hitbox_preview()
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
-@onready var _hitbox_preview: Node2D = $HitboxPreview
 @onready var _alarm_audio: AudioStreamPlayer = $AlarmAudio
 @onready var _jump_audio: AudioStreamPlayer = $JumpAudio
 @onready var _slide_audio: AudioStreamPlayer = $SlideAudio
@@ -102,10 +95,8 @@ var _attack_finished := false
 
 func _ready() -> void:
 	_sprite.scale = Vector2.ONE * sprite_scale
-	_refresh_hitbox_preview()
 	if Engine.is_editor_hint():
 		_sprite.animation_finished.connect(_on_editor_preview_animation_finished)
-		_refresh_hitbox_preview()
 		_refresh_editor_preview(true)
 		return
 	_sprite.animation_finished.connect(_on_animation_finished)
@@ -127,7 +118,6 @@ func begin(
 ) -> void:
 	_direction_name = direction_name
 	_direction = _direction_from_name(direction_name)
-	_refresh_hitbox_preview()
 	_boundary = boundary
 	_players = players
 	_arena = arena
@@ -365,15 +355,6 @@ func _refresh_editor_preview(force_frame: bool = false) -> void:
 		_sprite.animation = animation_name
 		_sprite.frame = clampi(preview_frame, 0, attack_sprite_frames.get_frame_count(animation_name) - 1)
 
-
-func _refresh_hitbox_preview() -> void:
-	if not is_instance_valid(_hitbox_preview):
-		return
-	_hitbox_preview.visible = show_hitbox_preview if Engine.is_editor_hint() else show_hitbox_in_gameplay
-	var hitbox_direction := _direction_from_name(preview_direction) if Engine.is_editor_hint() or _direction.is_zero_approx() else _direction
-	_hitbox_preview.rotation = hitbox_direction.angle()
-	_hitbox_preview.set("half_length", hitbox_half_length * sprite_scale)
-	_hitbox_preview.set("half_width", hitbox_half_width * sprite_scale)
 
 
 func _on_editor_preview_animation_finished() -> void:
