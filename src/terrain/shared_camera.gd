@@ -11,6 +11,7 @@ extends Camera2D
 
 var players: Node2D
 var round_anchors: Array[Vector2] = []
+var standard_zoom_anchors: Array[Vector2] = []
 var zoom_in_wait := 0.0
 var arena_size := Vector2.ZERO
 var background_margin := 0.0
@@ -35,10 +36,17 @@ func set_background_margin(margin: float) -> void:
 func follow_players(container: Node2D) -> void:
 	players = container
 	round_anchors.clear()
+	standard_zoom_anchors.clear()
 	for character in players.get_children():
 		var penguin := character.get_child(0) as Penguin
 		if penguin != null:
 			round_anchors.append(penguin.respawn_position)
+	var spawn_points := get_parent().get_node_or_null("SpawnPoints") as Node2D
+	if spawn_points != null:
+		for spawn_name in ["Spawn1", "Spawn2"]:
+			var spawn := spawn_points.get_node_or_null(spawn_name) as Node2D
+			if spawn != null:
+				standard_zoom_anchors.append(spawn.global_position)
 	_update_frame(0.0, true)
 
 
@@ -104,9 +112,11 @@ func frame_points(points: Array[Vector2], delta: float, snap: bool = false) -> v
 	var viewport_size := get_viewport_rect().size
 	var padding := screen_padding.min(viewport_size * 0.35) if is_instance_valid(players) else Vector2.ZERO
 	var available := (viewport_size - padding * 2.0).max(Vector2.ONE)
-	var extent := bounds.size.max(Vector2.ONE)
-	var fit_zoom := minf(available.x / extent.x, available.y / extent.y)
-	var target_zoom := minf(close_zoom, fit_zoom)
+	var fit_zoom := _fit_zoom(points, available)
+	var zoom_limit := close_zoom
+	if standard_zoom_anchors.size() >= 2:
+		zoom_limit = minf(zoom_limit, _fit_zoom(standard_zoom_anchors, available))
+	var target_zoom := minf(zoom_limit, fit_zoom)
 	var minimum_zoom := 0.0
 	if arena_size.x > 0.0 and arena_size.y > 0.0:
 		var active_background_margin := background_margin if has_event_focus else 0.0
@@ -134,6 +144,16 @@ func frame_points(points: Array[Vector2], delta: float, snap: bool = false) -> v
 				smoothed = lerpf(zoom.x, target_zoom, 1.0 - exp(-zoom_in_speed * delta))
 		zoom = Vector2.ONE * maxf(minimum_zoom, minf(smoothed, safe_zoom))
 	_clamp_view_to_arena()
+
+
+func _fit_zoom(points: Array[Vector2], available: Vector2) -> float:
+	if points.is_empty():
+		return close_zoom
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		bounds = bounds.expand(point)
+	var extent := bounds.size.max(Vector2.ONE)
+	return minf(available.x / extent.x, available.y / extent.y)
 
 
 func _clamp_view_to_arena() -> void:
