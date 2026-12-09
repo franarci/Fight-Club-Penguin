@@ -85,6 +85,7 @@ var _shield_max_health := 100.0
 var _shield_health := 0.0
 var _shield_visual: AnimatedSprite2D
 var _shield_duration_timer: Timer
+var _body_alpha_bounds_cache: Dictionary = {}
 var hit_animation_active := false
 var original_penguin_scale := Vector2.ONE
 
@@ -140,6 +141,8 @@ var empty_weapon_attachment: Node2D
 
 func _process(_delta: float) -> void:
 	update_player_identifier()
+	if shield_active:
+		_apply_shield_visual_transform()
 
 func update_player_identifier() -> void:
 	if not auto_player_identifier or not is_instance_valid(body) or not is_instance_valid(player_indicator):
@@ -183,6 +186,59 @@ func get_body_display_rect() -> Rect2:
 	if body.flip_v:
 		origin.y = -origin.y - size.y
 	return Rect2(origin, size)
+
+
+func get_body_art_rect() -> Rect2:
+	if body.sprite_frames == null or not body.sprite_frames.has_animation(body.animation):
+		return get_body_display_rect()
+	var frame_count := body.sprite_frames.get_frame_count(body.animation)
+	if frame_count == 0:
+		return get_body_display_rect()
+	var bounds := Rect2()
+	var has_bounds := false
+	for frame_index in range(frame_count):
+		var texture := body.sprite_frames.get_frame_texture(body.animation, frame_index)
+		if texture == null:
+			continue
+		var frame_size := texture.get_size()
+		var origin := body.offset - (frame_size * 0.5 if body.centered else Vector2.ZERO)
+		if body.flip_h:
+			origin.x = -origin.x - frame_size.x
+		if body.flip_v:
+			origin.y = -origin.y - frame_size.y
+		var alpha_bounds := _get_texture_alpha_bounds(texture)
+		var alpha_position := alpha_bounds.position
+		if body.flip_h:
+			alpha_position.x = frame_size.x - alpha_bounds.end.x
+		if body.flip_v:
+			alpha_position.y = frame_size.y - alpha_bounds.end.y
+		var frame_bounds := Rect2(origin + alpha_position, alpha_bounds.size)
+		bounds = frame_bounds if not has_bounds else bounds.merge(frame_bounds)
+		has_bounds = true
+	return bounds if has_bounds else get_body_display_rect()
+
+
+func _get_texture_alpha_bounds(texture: Texture2D) -> Rect2:
+	if _body_alpha_bounds_cache.has(texture):
+		return _body_alpha_bounds_cache[texture]
+	var frame_size := texture.get_size()
+	var bounds := Rect2(Vector2.ZERO, frame_size)
+	var frame_image: Image
+	if texture is AtlasTexture:
+		var atlas_texture := texture as AtlasTexture
+		if atlas_texture.atlas != null:
+			var atlas_image := atlas_texture.atlas.get_image()
+			if atlas_image != null and not atlas_image.is_empty():
+				var region := Rect2i(Vector2i(atlas_texture.region.position), Vector2i(atlas_texture.region.size))
+				frame_image = atlas_image.get_region(region)
+	else:
+		frame_image = texture.get_image()
+	if frame_image != null and not frame_image.is_empty():
+		var used_rect := frame_image.get_used_rect()
+		if used_rect.has_area():
+			bounds = Rect2(Vector2(used_rect.position), Vector2(used_rect.size))
+	_body_alpha_bounds_cache[texture] = bounds
+	return bounds
 
 @export_category("Weapon")
 @export var starting_weapon_data: WeaponData
@@ -899,13 +955,13 @@ func fit_shield_form_effect(effect: AnimatedSprite2D) -> void:
 
 func _get_shield_visual_position() -> Vector2:
 	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
-	var body_bounds := body.transform * get_body_display_rect()
+	var body_bounds := body.transform * get_body_art_rect()
 	return body_bounds.get_center() + shield_visual_offset / inherited_scale
 
 
 func _get_shield_visual_world_size() -> Vector2:
 	var inherited_scale := global_scale.abs().max(Vector2(0.001, 0.001))
-	var body_bounds := body.transform * get_body_display_rect()
+	var body_bounds := body.transform * get_body_art_rect()
 	var body_world_size := body_bounds.size * inherited_scale
 	var body_diameter := maxf(body_world_size.x, body_world_size.y)
 	return Vector2.ONE * body_diameter * shield_coverage_multiplier * shield_visual_scale
