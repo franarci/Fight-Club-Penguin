@@ -340,7 +340,7 @@ func check_arena_bounds() -> void:
 	if Geometry2D.is_point_in_polygon(ice_boundary.to_local(feet_marker.global_position), ice_boundary.polygon):
 		return
 
-	lose_life()
+	lose_life(false, false, false, "fuera_del_hielo")
 
 func _ready() -> void:
 	original_penguin_scale = scale
@@ -764,7 +764,8 @@ func receive_damage(amount: float, source: Node2D = null, direction: Vector2 = V
 	set_health(current_health - amount)
 	damage_feedback.play_hit_sound()
 	if current_health <= 0.0:
-		lose_life(true)
+		var source_label := _describe_damage_source(source)
+		lose_life(true, false, false, "daño_recibido fuente=%s cantidad=%.1f" % [source_label, amount])
 	else:
 		if direction.is_zero_approx() and is_instance_valid(source):
 			direction = global_position - source.global_position
@@ -773,17 +774,29 @@ func receive_damage(amount: float, source: Node2D = null, direction: Vector2 = V
 	return true
 
 
+func _describe_damage_source(source: Node2D) -> String:
+	if not is_instance_valid(source):
+		return "desconocida"
+	if source is Penguin:
+		var attacker := source as Penguin
+		return "P%d/%s" % [attacker.player_index + 1, attacker.name]
+	return "%s/%s" % [source.get_class(), source.name]
+
+
 func set_health(value: float) -> void:
 	current_health = clampf(value, 0.0, max_health)
 	health_changed.emit(current_health, max_health)
 
 
-func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield: bool = false) -> void:
+func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield: bool = false, cause: String = "sin_especificar") -> void:
 	if is_dead:
 		return
 	if shield_active and (from_damage or squashed) and not bypass_shield:
 		_absorb_shield_damage(shield_life_loss_damage)
 		return
+	var position_at_death := global_position
+	var feet_at_death := feet_marker.global_position if is_instance_valid(feet_marker) else global_position
+	var lives_before := PlayerManager.get_lives(player_index)
 	_clear_shield()
 	# Set the guard before signals/overlaps can cause a second death this frame.
 	is_dead = true
@@ -791,6 +804,16 @@ func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield:
 	damage_feedback.reset()
 	set_health(0.0)
 	PlayerManager.lose_life(player_index)
+	var lives_after := PlayerManager.get_lives(player_index)
+	print("[VIDA PERDIDA] P%d | causa=%s | vidas=%d->%d | pos=%s | pies=%s | dispositivo=%d" % [
+		player_index + 1,
+		cause,
+		lives_before,
+		lives_after,
+		str(position_at_death),
+		str(feet_at_death),
+		device
+	])
 	velocity = Vector2.ZERO
 	is_being_pushed = false
 	movement_state_machine.change_state(&"Idle")

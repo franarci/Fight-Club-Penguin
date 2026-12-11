@@ -231,7 +231,7 @@ func _check_crossed_players(from: Vector2, to: Vector2) -> void:
 		if _point_intersects_swept_hitbox(penguin.global_position, from, to, scaled_half_length, scaled_half_width):
 			_hit_slots[slot] = true
 			# The orca is a lethal arena hazard and ignores shield protection.
-			penguin.lose_life(true, false, true)
+			penguin.lose_life(true, false, true, "ataque_orca")
 
 
 func _point_intersects_swept_hitbox(point: Vector2, from: Vector2, to: Vector2, half_length: float, half_width: float) -> bool:

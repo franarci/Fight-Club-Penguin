@@ -524,7 +524,7 @@ func _crush_penguins_at(target: Vector2) -> Array[Penguin]:
 				continue
 			var normalized_feet_offset := (penguin.feet_marker.global_position - footprint_center) / footprint_half_extents
 			if normalized_feet_offset.length_squared() <= 1.0:
-				penguin.lose_life(false, true)
+				penguin.lose_life(false, true, false, "aplastamiento_caja_aerea")
 				if penguin.is_dead:
 					crushed_penguins.append(penguin)
 	return crushed_penguins
