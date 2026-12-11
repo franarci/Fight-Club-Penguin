@@ -26,6 +26,9 @@ var slot_index := -1
 var is_ready := false
 
 @export var characters: Array[CharacterData] = []
+@export var speed_stat_icon: Texture2D
+@export var damage_stat_icon: Texture2D
+@export var resistance_stat_icon: Texture2D
 
 
 signal ready_changed
@@ -241,12 +244,12 @@ func update_character_preview() -> void:
 	select_button.disabled = not data.selectable
 	select_button.text = "Change" if is_ready else ("Select" if data.selectable else "Unavailable")
 	var profile := data.get_selection_profile()
-	speed_stat.configure("Move speed", profile["speed"])
-	damage_stat.configure(profile["damage_label"], profile["strength"])
-	resistance_stat.configure("Push resist", profile["resistance"])
+	speed_stat.configure(speed_stat_icon, profile["speed"])
+	damage_stat.configure(damage_stat_icon, profile["strength"])
+	resistance_stat.configure(resistance_stat_icon, profile["resistance"])
 	var provisional := data.character_scene == null
-	speed_stat.tooltip_text = "Provisional profile" if provisional else "Movement speed, excluding dash"
+	speed_stat.tooltip_text = "Provisional profile" if provisional else "Combines movement speed, dash speed, and weapon attack cadence"
 	damage_stat.tooltip_text = "Provisional profile" if provisional else "Damage from one hit, shot, or full burst"
-	resistance_stat.tooltip_text = "Provisional profile" if provisional else "Higher mass reduces knockback; it does not reduce health damage"
+	resistance_stat.tooltip_text = "Provisional profile" if provisional else "Combines health and resistance to knockback"
 
 	preview_changed.emit()
