@@ -50,6 +50,7 @@ func show_result(winner_slot: int, reason: String = "", camera: Camera2D = null,
 
 
 func _focus_winner(camera: Camera2D, winner: Penguin) -> void:
+	winner.stop_water_fall()
 	winner.respawn_timer.stop()
 	winner.death_audio.stop()
 	winner.damage_feedback.reset()

@@ -1,5 +1,61 @@
 # Fight Club Penguin — tareas pendientes
 
+## Prioridades vigentes — acordadas el 27/11/2026
+
+Este orden reemplaza las prioridades anteriores. Excepción autorizada el 27/11: implementar ingreso, caída al agua y dash juntos en feature/selection-water-dash-directions. Ángulos visuales descartados por indicación recibida: conservar las ocho direcciones actuales.
+
+1. [ ] Ingreso al selector: reemplazar Press Start por Press any key y permitir incorporarse con cualquier tecla o botón del dispositivo, conservando la asignación por jugador.
+2. [ ] Caída al agua: acordar e implementar la animación y coordinarla con pérdida de vida y respawn seguro.
+3. [ ] Dash: aumentar velocidad y fuerza de empuje, verificando balance entre clases.
+4. Descartado: más ángulos visuales. Conservar los sprites de ocho direcciones y el apuntado actual.
+5. [ ] Audio de victoria: música de triunfo y sonidos de salto/aterrizaje sincronizados con los festejos.
+6. [ ] Vibración y LED del mando: resolver la vibración fallida en Mac/USB, validar soporte real en aplicación y web e investigar el color del LED por jugador.
+7. [ ] Música nueva: elegir una pista aprobada e integrarla respetando los controles de audio.
+
+La prueba final en navegador y la publicación se mantienen como pasos de cierre de cada entrega.
+
+## Sincronización con master — 11/12/2026
+
+- [x] Integrar origin/master e518673, conservando estadísticas, escudos, armas, cámara y slots por orden de llegada del compañero.
+- [x] Combinar la nueva firma de pérdida de vida con la caída al agua, sin alterar el bypass de escudo de la orca ni los registros de diagnóstico.
+- [x] Permitir incorporarse con cualquier botón incluso si está abierto el diálogo de inicio; cerrarlo para que el nuevo jugador elija personaje.
+- [x] Actualizar la prueba de empate por tiempo con HP iguales explícitos: las clases ahora tienen distinta salud máxima.
+- [x] Excluir las escenas de pruebas del export web; master contiene una escena de prueba con script faltante.
+
+## Agua alrededor de la arena — cambios descartados el 04/12/2026
+
+El usuario informa que su compañero corrigió el fondo del agua en otra iteración. Se retiran únicamente nuestros cambios de extensión de agua en arena.gd, arena.tscn, waves.gdshader y shared_camera_smoke.gd. Se conservan ingreso al selector, caída al agua y dash; no se integra ni verifica aquí la solución del compañero.
+
+## Ajuste de caída al agua — 11/12/2026
+
+- [x] Conservar el límite caminable del hielo y localizar el agua real con la máscara del escenario, incluyendo la pared vertical del hielo.
+- [x] Buscar un punto de caída separado de la orilla para que las ondas no se dibujen encima del hielo.
+- [x] Animar primero el recorrido del borde al agua durante 0,2 segundos; iniciar splash y hundimiento al llegar.
+- [x] Conservar pérdida única de vida, respawn seguro a los dos segundos y cancelación de caída para la presentación del ganador.
+- [x] Verificar cuatro clases y cuatro costas: 16 puntos de entrada sobre agua y separados del hielo/pared.
+- [x] Esperar la señal de fin del hundimiento del último rival: ocultar al eliminado antes de pausar y presentar al ganador.
+- [x] Mantener la caída y su punto de entrada al agua dentro del encuadre hasta que el jugador desaparezca.
+- [x] Recalcular el resultado tras las caídas pendientes; verificar empate si ambos caen y resolución por tiempo si el reloj vence durante la animación.
+- [x] Validación visual del usuario: caída completa antes de pausar y presentar al ganador.
+
+## Revisión visual pendiente — ingreso, agua y dash
+
+Trabajo en feature/selection-water-dash-directions, iniciado desde master d1471f1. El usuario autorizó commit, push y sincronización con master el 11/12/2026. Se conservan los cambios locales ajenos a estas tareas.
+
+- [x] Ingreso mediante cualquier tecla o botón del dispositivo, incluidos gatillos; ignorar movimiento del stick, eventos de liberación y repetición de teclas.
+- [x] Mostrar Press any key en los slots vacíos y actualizar la ayuda inferior.
+- [x] Conservar Escape/Círculo para volver al menú si no hay participantes. Exigir soltar el botón de ingreso antes de navegar o confirmar.
+- [x] Agregar splash con gotas y ondas, hundimiento y desvanecimiento al salir del hielo; descontar una sola vida.
+- [x] Reaparecer a los dos segundos en un punto seguro, restaurando escala, opacidad, arma, identificador y protección. Mantener las muertes por daño/aplastamiento existentes.
+- [x] Cancelar el hundimiento si el jugador debe aparecer como ganador por tiempo.
+- [x] Aumentar velocidad de dash un 30 %: Gunner 390, Demolisher 377, Scout 507 y Hunter 520. Mantener duración y cooldown; empuje base de 375 a 470, conservando efecto de la masa. Al sincronizar master se conserva el balance nuevo de Scout y se aplica el 30 % sobre 390: dash 507.
+- [x] Pruebas automáticas de ingreso, liberación, gatillos, persistencia, cuatro clases, splash, respawn de dos segundos, pausa, vida única, ganador, flujo completo y estabilidad. También pasan 160 contactos físicos entre clases/direcciones, sin penetración ni daño por contacto.
+- [ ] Revisión visual y de sensación de juego por el usuario; ajustar efecto/velocidades según devolución.
+- [x] Descartar más ángulos visuales por decisión del usuario; no modificar sprites ni apuntado.
+- [x] Exportación web local validada en navegador: Home y selector con fondos visibles, sin errores de consola en ese recorrido. URL local: http://127.0.0.1:8777/.
+- [x] Commit de ingreso, caída y dash; integración de master autorizada por el usuario.
+- [ ] Prueba manual completa de la versión web integrada y publicación.
+
 ## Integración de entrega — 27/11/2026
 
 - [x] Integrar tutorial de ataques cargados, presentación del ganador y preview del selector en master.

@@ -2,7 +2,12 @@
 extends CharacterBody2D
 class_name Penguin
 
+const WaterSplash = preload("res://src/entities/prototypes/penguin/water_splash.gd")
+const WATER_MASK: Texture2D = preload("res://assets/textures/terrain/water_mask.jpg")
+static var water_mask_image: Image
+
 signal squash_finished
+signal water_fall_completed
 
 signal health_changed(current: float, maximum: float)
 signal eliminated(slot: int)
@@ -41,6 +46,8 @@ var player_palette_instance: ShaderMaterial
 @export_category("Health")
 @export_range(1.0, 10000.0) var max_health: float = 100.0
 @export_range(0.01, 10.0) var respawn_delay: float = 0.8
+@export_range(1.2, 10.0, 0.1) var water_respawn_delay := 2.0
+@export_range(8.0, 80.0, 1.0) var water_landing_clearance := 32.0
 @export_range(0.0, 10.0) var respawn_protection: float = 1.0
 @export_range(0.05, 2.0, 0.05) var squash_animation_duration := 0.45
 
@@ -88,6 +95,11 @@ var _shield_duration_timer: Timer
 var _body_alpha_bounds_cache: Dictionary = {}
 var hit_animation_active := false
 var original_penguin_scale := Vector2.ONE
+var water_fall_tween: Tween
+var water_splash: Node2D
+var water_fall_active := false
+var water_fall_modulate := Color.WHITE
+var water_landing_position := Vector2.ZERO
 
 
 @onready var body: AnimatedSprite2D = $Body
@@ -256,7 +268,7 @@ var device: int
 
 
 @export_category("Dash")
-@export var dash_speed: float = 500.0
+@export var dash_speed: float = 650.0
 @export var dash_duration: float = 0.18
 @export var dash_cooldown: float = 0.8
 
@@ -292,7 +304,7 @@ func update_editor_preview() -> void:
 	body.stop()
 
 @export_category("Push")
-@export var push_speed: float = 375.0
+@export var push_speed: float = 470.0
 @export var push_friction: float = 600.0
 @export_range(0.0, 100.0) var contact_push_speed: float = 72.0
 @export_range(0.0, 500.0) var contact_push_acceleration: float = 300.0
@@ -340,7 +352,7 @@ func check_arena_bounds() -> void:
 	if Geometry2D.is_point_in_polygon(ice_boundary.to_local(feet_marker.global_position), ice_boundary.polygon):
 		return
 
-	lose_life(false, false, false, "fuera_del_hielo")
+	lose_life(false, false, false, "fuera_del_hielo", true)
 
 func _ready() -> void:
 	original_penguin_scale = scale
@@ -788,7 +800,7 @@ func set_health(value: float) -> void:
 	health_changed.emit(current_health, max_health)
 
 
-func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield: bool = false, cause: String = "sin_especificar") -> void:
+func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield: bool = false, cause: String = "sin_especificar", fell_in_water: bool = false) -> void:
 	if is_dead:
 		return
 	if shield_active and (from_damage or squashed) and not bypass_shield:
@@ -825,7 +837,9 @@ func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield:
 			current_weapon.cancel_attack()
 		current_weapon.can_attack = false
 		current_weapon.process_mode = Node.PROCESS_MODE_DISABLED
-	if squashed:
+	if fell_in_water:
+		_play_water_fall()
+	elif squashed:
 		squash_animation_finished = false
 		death_visibility_saved = true
 		arm_was_visible_before_death = is_instance_valid(arm) and arm.visible
@@ -865,7 +879,8 @@ func lose_life(from_damage: bool = false, squashed: bool = false, bypass_shield:
 		is_eliminated = true
 		eliminated.emit(player_index)
 	else:
-		respawn_timer.start(maxf(respawn_delay, squash_animation_duration) if squashed else respawn_delay)
+		var delay := water_respawn_delay if fell_in_water else respawn_delay
+		respawn_timer.start(maxf(delay, squash_animation_duration) if squashed else delay)
 
 
 func _on_squash_tween_finished() -> void:
@@ -1050,6 +1065,7 @@ func _on_respawn_timer_timeout() -> void:
 			respawn_timer.start(0.2)
 			return
 		respawn_position = safe
+	stop_water_fall()
 	death_animation_active = false
 	death_audio.stop()
 	if death_sprite_frames_active:
@@ -1147,3 +1163,111 @@ func rebind_device(new_device: int) -> void:
 	device = new_device
 	if is_instance_valid(current_weapon):
 		current_weapon.device = new_device
+
+func _play_water_fall() -> void:
+	water_fall_active = true
+	water_fall_modulate = modulate
+	death_visibility_saved = true
+	arm_was_visible_before_death = is_instance_valid(arm) and arm.visible
+	weapon_was_visible_before_death = weapon_socket.visible
+	indicator_was_visible_before_death = player_indicator.visible
+	player_indicator.hide()
+	body.show()
+	var feet_position := feet_marker.global_position
+	water_landing_position = _find_water_landing_position(feet_position)
+	var landing_position := global_position + water_landing_position - feet_position
+	water_splash = WaterSplash.new()
+	get_parent().add_child(water_splash)
+	water_splash.global_position = water_landing_position
+	water_splash.z_index = z_index + 2
+	water_splash.hide()
+	water_splash.set_process(false)
+	var foot_offset := feet_position.y - global_position.y
+	var fall_position := landing_position + Vector2(0.0, foot_offset * 0.55 + 14.0)
+	water_fall_tween = create_tween()
+	water_fall_tween.set_pause_mode(Tween.TWEEN_PAUSE_BOUND)
+	water_fall_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	water_fall_tween.tween_property(self, "global_position", landing_position, 0.2)
+	water_fall_tween.tween_callback(_show_water_splash)
+	water_fall_tween.tween_property(self, "global_position", fall_position, 0.8)
+	water_fall_tween.parallel().tween_property(self, "scale", original_penguin_scale * Vector2(0.65, 0.45), 0.8)
+	water_fall_tween.parallel().tween_property(self, "modulate:a", 0.0, 0.65).set_delay(0.2)
+	water_fall_tween.tween_callback(_finish_water_fall)
+
+func _show_water_splash() -> void:
+	if water_fall_active and is_instance_valid(water_splash):
+		water_splash.show()
+		water_splash.set_process(true)
+
+func _find_water_landing_position(feet_position: Vector2) -> Vector2:
+	if not arena_configured or not is_instance_valid(ice_boundary):
+		return feet_position + Vector2(0.0, water_landing_clearance)
+	var polygon := SafeSpawn.world_polygon(ice_boundary)
+	if polygon.size() < 3 or _is_water_landing_position(feet_position, polygon):
+		return feet_position
+	var nearest := polygon[0]
+	var outward := Vector2.DOWN
+	var nearest_distance := INF
+	for index in range(polygon.size()):
+		var start := polygon[index]
+		var end := polygon[(index + 1) % polygon.size()]
+		var point := Geometry2D.get_closest_point_to_segment(feet_position, start, end)
+		var distance := feet_position.distance_squared_to(point)
+		if distance >= nearest_distance:
+			continue
+		nearest = point
+		nearest_distance = distance
+		outward = (end - start).orthogonal().normalized()
+		if Geometry2D.is_point_in_polygon(nearest + outward * 0.5, polygon):
+			outward = -outward
+	var best := feet_position
+	var best_distance := INF
+	for angle in [0.0, -PI / 8.0, PI / 8.0, -PI / 4.0, PI / 4.0, -PI / 2.0, PI / 2.0]:
+		var direction := outward.rotated(angle)
+		for step in range(1, 161):
+			var candidate := nearest + direction * float(step * 4)
+			if not _is_water_landing_position(candidate, polygon):
+				continue
+			var distance := candidate.distance_squared_to(feet_position)
+			if distance < best_distance:
+				best = candidate
+				best_distance = distance
+			break
+	if best_distance < INF:
+		return best
+	return nearest + outward * 640.0
+
+func _is_water_landing_position(point: Vector2, polygon: PackedVector2Array) -> bool:
+	if water_mask_image == null:
+		water_mask_image = WATER_MASK.get_image()
+		if water_mask_image != null:
+			if water_mask_image.is_compressed():
+				water_mask_image.decompress()
+			water_mask_image.convert(Image.FORMAT_L8)
+	for offset in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2(-0.707, -0.707), Vector2(0.707, -0.707), Vector2(-0.707, 0.707), Vector2(0.707, 0.707)]:
+		var sample: Vector2 = point + offset * Vector2(water_landing_clearance, water_landing_clearance * 0.5)
+		if Geometry2D.is_point_in_polygon(sample, polygon):
+			return false
+		if water_mask_image == null or not is_instance_valid(ice_boundary):
+			continue
+		var pixel := Vector2i(ice_boundary.to_local(sample))
+		if Rect2i(Vector2i.ZERO, water_mask_image.get_size()).has_point(pixel):
+			if water_mask_image.get_pixelv(pixel).r < 0.95:
+				return false
+	return true
+
+func _finish_water_fall() -> void:
+	if water_fall_active and is_dead:
+		hide()
+		water_fall_completed.emit()
+
+func stop_water_fall() -> void:
+	if not water_fall_active:
+		return
+	if water_fall_tween != null and water_fall_tween.is_valid():
+		water_fall_tween.kill()
+	if is_instance_valid(water_splash):
+		water_splash.queue_free()
+	modulate = water_fall_modulate
+	scale = original_penguin_scale
+	water_fall_active = false

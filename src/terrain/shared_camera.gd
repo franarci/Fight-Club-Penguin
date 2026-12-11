@@ -93,7 +93,12 @@ func _update_frame(delta: float, snap: bool) -> void:
 	var points: Array[Vector2] = round_anchors.duplicate()
 	for character in players.get_children():
 		var penguin := character.get_child(0) as Penguin
-		if penguin == null or penguin.is_eliminated:
+		if penguin == null:
+			continue
+		if penguin.water_fall_active and penguin.visible:
+			points.append(penguin.global_position)
+			points.append(penguin.water_landing_position)
+		if penguin.is_eliminated:
 			continue
 		# Keep respawn locations framed while a penguin is temporarily dead.
 		points.append(penguin.respawn_position if penguin.is_dead else penguin.global_position)

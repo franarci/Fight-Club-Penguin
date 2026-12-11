@@ -153,7 +153,7 @@ script = ExtResource("14_join")
 layout_mode = 2
 theme_override_fonts/font = ExtResource("13_font")
 theme_override_font_sizes/font_size = 15
-text = "PRESS\nSTART"
+text = "PRESS\nANY KEY"
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Card/VBoxContainer/EmptyState"]
