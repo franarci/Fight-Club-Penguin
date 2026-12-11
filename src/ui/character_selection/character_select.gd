@@ -21,6 +21,7 @@ var game_starting := false
 var dialog_dismissed := false
 var dialog_armed := false
 var waiting_for_release := false
+var joining_inputs: Dictionary = {}
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_release_join_inputs()
 	if returning_to_menu or game_starting:
 		return
 	if ready_dialog.visible:
@@ -54,21 +56,6 @@ func _process(_delta: float) -> void:
 			waiting_for_release = false
 			_set_slots_processing(true)
 		return
-	check_keyboard_join()
-	check_gamepads_join()
-
-
-func check_keyboard_join() -> void:
-	if not PlayerManager.is_device_joined(-1) and MultiplayerInput.is_action_just_pressed(-1, "player_join"):
-		activate_player_slot(-1)
-
-
-func check_gamepads_join() -> void:
-	for device in Input.get_connected_joypads():
-		if not PlayerManager.is_device_joined(device) and MultiplayerInput.device_actions.has(device):
-			if MultiplayerInput.is_action_just_pressed(device, "player_join"):
-				activate_player_slot(device)
-
 
 func activate_player_slot(device: int) -> void:
 	if returning_to_menu or game_starting or ready_dialog.visible:
@@ -161,7 +148,7 @@ func _update_footer() -> void:
 			if not PlayerManager.is_device_joined(device) and assigned_slot >= 0 and assigned_slot < player_slots.size() and not player_slots[assigned_slot].active:
 				unjoined.append(device)
 		if not unjoined.is_empty():
-			_add_prompt(footer_actions, "Join", unjoined, ["player_join"])
+			_add_prompt(footer_actions, "Join: any key or button", [], [])
 
 
 func _add_prompt(parent: Node, caption: String, devices: Array, actions: Array) -> void:
@@ -227,13 +214,29 @@ func _input(event: InputEvent) -> void:
 	if returning_to_menu or game_starting or not is_visible_in_tree() or event.is_echo():
 		return
 	var device := -1
-	if event is InputEventJoypadButton:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if event is InputEventJoypadMotion and (event.axis not in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] or event.axis_value < 0.75):
+			return
 		device = event.device
 		if not MultiplayerInput.device_actions.has(device):
 			return
 	elif not event is InputEventKey:
 		return
+	if joining_inputs.has(device) or waiting_for_release:
+		return
 	var cancel: StringName = MultiplayerInput.get_action_name(device, "selection_cancel")
+	if not ready_dialog.visible and not PlayerManager.is_device_joined(device) and (event.is_pressed() or event is InputEventJoypadMotion):
+		if PlayerManager.players.is_empty() and event.is_action_pressed(cancel):
+			get_viewport().set_input_as_handled()
+			_return_to_menu()
+			return
+		activate_player_slot(device)
+		var player := PlayerManager.get_player_by_device(device)
+		if not player.is_empty():
+			player_slots[int(player["slot"])].join_blocked = true
+			joining_inputs[device] = {"event": event.duplicate(), "frame": Engine.get_process_frames()}
+		get_viewport().set_input_as_handled()
+		return
 	if ready_dialog.visible:
 		get_viewport().set_input_as_handled()
 		if not dialog_armed or PlayerManager.get_player_by_device(device).is_empty():
@@ -273,3 +276,23 @@ func _return_to_menu() -> void:
 	set_process(false)
 	PlayerManager.clear_players()
 	get_tree().change_scene_to_file.call_deferred("res://src/ui/home/Home.tscn")
+
+func _release_join_inputs() -> void:
+	for device in joining_inputs.keys():
+		var pending: Dictionary = joining_inputs[device]
+		if Engine.get_process_frames() <= int(pending["frame"]) + 1:
+			continue
+		var event: InputEvent = pending["event"]
+		var held := false
+		if event is InputEventKey:
+			held = Input.is_physical_key_pressed(event.physical_keycode) if event.physical_keycode != 0 else Input.is_key_pressed(event.keycode)
+		elif event is InputEventJoypadButton:
+			held = Input.is_joy_button_pressed(device, event.button_index)
+		elif event is InputEventJoypadMotion:
+			held = Input.get_joy_axis(device, event.axis) > 0.5
+		if held:
+			continue
+		var player := PlayerManager.get_player_by_device(device)
+		if not player.is_empty():
+			player_slots[int(player["slot"])].join_blocked = false
+		joining_inputs.erase(device)

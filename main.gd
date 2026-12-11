@@ -19,6 +19,7 @@ const PLAYER_DEPTH_Z_LIMIT := 4090
 
 var round_started := false
 var round_finished := false
+var time_limit_pending := false
 @onready var spawn_1: Marker2D = $SpawnPoints/Spawn1
 @onready var spawn_2: Marker2D = $SpawnPoints/Spawn2
 @onready var spawn_3: Marker2D = $SpawnPoints/Spawn3
@@ -126,6 +127,7 @@ func spawn_player(player_data: Dictionary) -> void:
 		anchors.append(marker.global_position)
 	player_body.configure_arena($Arena/IceArea/Ground, anchors)
 	player_body.eliminated.connect(_on_player_eliminated)
+	player_body.water_fall_completed.connect(_on_water_fall_completed)
 
 
 func _on_player_eliminated(_slot: int) -> void:
@@ -146,11 +148,29 @@ func _check_round_result() -> void:
 	_finish_round(survivors[0] if survivors.size() == 1 else -1)
 
 
+func _has_pending_water_eliminations() -> bool:
+	for character in players.get_children():
+		var penguin := character.get_child(0) as Penguin
+		if penguin != null and penguin.is_eliminated and penguin.water_fall_active and penguin.visible:
+			return true
+	return false
+
+
+func _on_water_fall_completed() -> void:
+	if not round_started or round_finished:
+		return
+	if time_limit_pending:
+		_on_time_limit_reached.call_deferred()
+	else:
+		_check_round_result.call_deferred()
+
+
 func _on_time_limit_reached() -> void:
 	if not round_started or round_finished:
 		return
+	time_limit_pending = true
 	_check_round_result()
-	if round_finished:
+	if round_finished or _has_pending_water_eliminations():
 		return
 	var contenders: Array[Dictionary] = []
 	var most_lives := 0
@@ -185,7 +205,7 @@ func _on_time_limit_reached() -> void:
 
 
 func _finish_round(winner_slot: int, reason: String = "") -> void:
-	if round_finished:
+	if round_finished or _has_pending_water_eliminations():
 		return
 	round_finished = true
 	ocean_audio.stop()

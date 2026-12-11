@@ -31,6 +31,7 @@ var is_ready := false
 signal ready_changed
 signal preview_changed
 var active := false
+var join_blocked := false
 var border_style: StyleBoxFlat
 var player_border_color: Color
 var border_visible := true
@@ -65,6 +66,7 @@ func activate(p_device: int, player_number: int) -> void:
 	border_blink_timer.start()
 
 func deactivate() -> void:
+	join_blocked = false
 	is_ready = false
 	if active:
 		PlayerManager.remove_player(device)
@@ -72,7 +74,7 @@ func deactivate() -> void:
 	active = false
 	device = -99
 
-	player_label.text = "PRESS\nSTART"
+	player_label.text = "PRESS\nANY KEY"
 
 	empty_state.show()
 	player_label.hide()
@@ -115,7 +117,7 @@ func prev():
 	update_character_preview()
 
 func _process(_delta: float) -> void:
-	if not active:
+	if not active or join_blocked:
 		return
 
 	if not is_ready:
