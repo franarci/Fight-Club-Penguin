@@ -1,10 +1,10 @@
 extends HBoxContainer
 class_name StatRow
 
-@onready var name_label: Label = $NameLabel
+@onready var icon: TextureRect = $Icon
 @onready var bar: ProgressBar = $Bar
 
 
-func configure(attribute_name: String, value: float) -> void:
-	name_label.text = attribute_name
+func configure(stat_icon: Texture2D, value: float) -> void:
+	icon.texture = stat_icon
 	bar.value = clampf(value, bar.min_value, bar.max_value)

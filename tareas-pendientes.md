@@ -14,6 +14,14 @@ Este orden reemplaza las prioridades anteriores. Excepción autorizada el 27/11:
 
 La prueba final en navegador y la publicación se mantienen como pasos de cierre de cada entrega.
 
+## Sincronización con master — 11/12/2026
+
+- [x] Integrar origin/master e518673, conservando estadísticas, escudos, armas, cámara y slots por orden de llegada del compañero.
+- [x] Combinar la nueva firma de pérdida de vida con la caída al agua, sin alterar el bypass de escudo de la orca ni los registros de diagnóstico.
+- [x] Permitir incorporarse con cualquier botón incluso si está abierto el diálogo de inicio; cerrarlo para que el nuevo jugador elija personaje.
+- [x] Actualizar la prueba de empate por tiempo con HP iguales explícitos: las clases ahora tienen distinta salud máxima.
+- [x] Excluir las escenas de pruebas del export web; master contiene una escena de prueba con script faltante.
+
 ## Agua alrededor de la arena — cambios descartados el 04/12/2026
 
 El usuario informa que su compañero corrigió el fondo del agua en otra iteración. Se retiran únicamente nuestros cambios de extensión de agua en arena.gd, arena.tscn, waves.gdshader y shared_camera_smoke.gd. Se conservan ingreso al selector, caída al agua y dash; no se integra ni verifica aquí la solución del compañero.
@@ -36,15 +44,17 @@ Trabajo en feature/selection-water-dash-directions, iniciado desde master d1471f
 
 - [x] Ingreso mediante cualquier tecla o botón del dispositivo, incluidos gatillos; ignorar movimiento del stick, eventos de liberación y repetición de teclas.
 - [x] Mostrar Press any key en los slots vacíos y actualizar la ayuda inferior.
-- [x] Conservar slot persistente y reservar Escape/Círculo para volver al menú si no hay participantes. Exigir soltar el botón de ingreso antes de navegar o confirmar.
+- [x] Conservar Escape/Círculo para volver al menú si no hay participantes. Exigir soltar el botón de ingreso antes de navegar o confirmar.
 - [x] Agregar splash con gotas y ondas, hundimiento y desvanecimiento al salir del hielo; descontar una sola vida.
 - [x] Reaparecer a los dos segundos en un punto seguro, restaurando escala, opacidad, arma, identificador y protección. Mantener las muertes por daño/aplastamiento existentes.
 - [x] Cancelar el hundimiento si el jugador debe aparecer como ganador por tiempo.
-- [x] Aumentar velocidad de dash un 30 %: Gunner 390, Demolisher 377, Scout/Hunter 520. Mantener duración y cooldown; empuje base de 375 a 470, conservando efecto de la masa.
+- [x] Aumentar velocidad de dash un 30 %: Gunner 390, Demolisher 377, Scout 507 y Hunter 520. Mantener duración y cooldown; empuje base de 375 a 470, conservando efecto de la masa. Al sincronizar master se conserva el balance nuevo de Scout y se aplica el 30 % sobre 390: dash 507.
 - [x] Pruebas automáticas de ingreso, liberación, gatillos, persistencia, cuatro clases, splash, respawn de dos segundos, pausa, vida única, ganador, flujo completo y estabilidad. También pasan 160 contactos físicos entre clases/direcciones, sin penetración ni daño por contacto.
 - [ ] Revisión visual y de sensación de juego por el usuario; ajustar efecto/velocidades según devolución.
 - [x] Descartar más ángulos visuales por decisión del usuario; no modificar sprites ni apuntado.
-- [ ] Exportación web, commit y push después de revisión/autorización.
+- [x] Exportación web local validada en navegador: Home y selector con fondos visibles, sin errores de consola en ese recorrido. URL local: http://127.0.0.1:8777/.
+- [x] Commit de ingreso, caída y dash; integración de master autorizada por el usuario.
+- [ ] Prueba manual completa de la versión web integrada y publicación.
 
 ## Integración de entrega — 27/11/2026
 

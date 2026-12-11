@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c1orfbbde52fu"]
+
+[ext_resource type="Script" path="res://tests/harpoon_repro_temp.gd" id="1"]
+
+[node name="HarpoonRepro" type="Node2D" unique_id=1105189227]
+script = ExtResource("1")

@@ -60,7 +60,7 @@ func run_checks() -> void:
 	selection.free()
 	PlayerManager.clear_players()
 	var keys := ["Gunner", "Demolisher", "Scout", "Hunter"]
-	var speeds := [390.0, 377.0, 520.0, 520.0]
+	var speeds := [390.0, 377.0, 507.0, 520.0]
 	for slot in range(4):
 		assert(PlayerManager.join_player(slot - 1, slot))
 		var data := CharacterData.new()
@@ -130,7 +130,7 @@ func run_checks() -> void:
 		assert(SafeSpawn.can_spawn(penguin, penguin.ice_boundary, penguin.global_position, penguin.respawn_margin, penguin.respawn_clearance))
 	var winner := penguins[0]
 	winner.protection_left = 0.0
-	winner.lose_life(false, false, true)
+	winner.lose_life(false, false, false, "test_water", true)
 	main._finish_round(winner.player_index)
 	assert(not winner.water_fall_active and winner.visible)
 	assert(winner.modulate.a == 1.0)

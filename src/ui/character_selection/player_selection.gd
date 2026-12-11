@@ -13,7 +13,7 @@ var slot_index := -1
 @onready var border_blink_timer: Timer = $BorderBlinkTimer
 @onready var stats_container: VBoxContainer = $Card/VBoxContainer/StatsMargin/StatsContainer
 @onready var speed_stat: StatRow = $Card/VBoxContainer/StatsMargin/StatsContainer/SpeedStat
-@onready var strength_stat: StatRow = $Card/VBoxContainer/StatsMargin/StatsContainer/StrengthStat
+@onready var damage_stat: StatRow = $Card/VBoxContainer/StatsMargin/StatsContainer/StrengthStat
 @onready var resistance_stat: StatRow = $Card/VBoxContainer/StatsMargin/StatsContainer/ResistanceStat
 @onready var selected_character:int = 0
 @onready var select_button: Button = $Card/VBoxContainer/Navigation/Select
@@ -26,6 +26,9 @@ var slot_index := -1
 var is_ready := false
 
 @export var characters: Array[CharacterData] = []
+@export var speed_stat_icon: Texture2D
+@export var damage_stat_icon: Texture2D
+@export var resistance_stat_icon: Texture2D
 
 
 signal ready_changed
@@ -243,12 +246,12 @@ func update_character_preview() -> void:
 	select_button.disabled = not data.selectable
 	select_button.text = "Change" if is_ready else ("Select" if data.selectable else "Unavailable")
 	var profile := data.get_selection_profile()
-	speed_stat.configure("Speed", profile["speed"])
-	strength_stat.configure("Strength", profile["strength"])
-	resistance_stat.configure("Resistance", profile["resistance"])
+	speed_stat.configure(speed_stat_icon, profile["speed"])
+	damage_stat.configure(damage_stat_icon, profile["strength"])
+	resistance_stat.configure(resistance_stat_icon, profile["resistance"])
 	var provisional := data.character_scene == null
-	speed_stat.tooltip_text = "Provisional profile" if provisional else "Movement speed, excluding dash"
-	strength_stat.tooltip_text = "Provisional profile" if provisional else "Damage per hit with the starting weapon"
-	resistance_stat.tooltip_text = "Provisional profile" if provisional else "Resistance to knockback"
+	speed_stat.tooltip_text = "Provisional profile" if provisional else "Combines movement speed, dash speed, and weapon attack cadence"
+	damage_stat.tooltip_text = "Provisional profile" if provisional else "Damage from one hit, shot, or full burst"
+	resistance_stat.tooltip_text = "Provisional profile" if provisional else "Combines health and resistance to knockback"
 
 	preview_changed.emit()

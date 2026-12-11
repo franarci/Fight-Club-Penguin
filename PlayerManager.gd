@@ -25,10 +25,7 @@ var slot_devices: Dictionary = {}
 
 func _ready() -> void:
 	_load_slot_assignments()
-	if identity_slots.has("keyboard"):
-		_register_device_identity(-1, "keyboard")
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
-	_register_connected_devices()
 
 
 func _load_slot_assignments() -> void:
@@ -53,14 +50,6 @@ func _save_slot_assignments() -> void:
 	for identity_key in identity_slots:
 		config.set_value("assignments", identity_key, identity_slots[identity_key])
 	config.save(SLOT_ASSIGNMENTS_PATH)
-
-
-func _register_connected_devices() -> void:
-	var connected_devices := Input.get_connected_joypads()
-	connected_devices.sort()
-	# Restore saved ports for known controllers; new controllers claim a port only when they join.
-	for device in connected_devices:
-		_register_known_connected_device(device)
 
 
 func _register_new_connected_device(device: int) -> int:
@@ -169,11 +158,11 @@ func _find_available_slot() -> int:
 
 
 func get_available_slot() -> int:
+	var occupied_slots: Array[int] = []
+	for player in players:
+		occupied_slots.append(int(player["slot"]))
 	for slot in range(MAX_PLAYERS):
-		if not slot_identity_keys.has(slot):
-			return slot
-	for slot in range(MAX_PLAYERS):
-		if not slot_devices.has(slot):
+		if not occupied_slots.has(slot):
 			return slot
 	return -1
 
@@ -198,9 +187,7 @@ func _release_device_assignment(device: int) -> void:
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
-	if connected:
-		_register_known_connected_device.call_deferred(device)
-	else:
+	if not connected:
 		_release_device_assignment(device)
 
 
@@ -208,8 +195,6 @@ func get_assigned_slot(device: int) -> int:
 	if device_slots.has(device):
 		return int(device_slots[device])
 	if device < 0:
-		if identity_slots.has("keyboard"):
-			return _register_device_identity(device, "keyboard")
 		return -1
 	if Input.get_connected_joypads().has(device):
 		return _register_known_connected_device(device)
@@ -234,16 +219,17 @@ func join_player(device: int, slot: int) -> bool:
 		return false
 	if slot < 0 or slot >= MAX_PLAYERS:
 		return false
+	for player in players:
+		if int(player["slot"]) == slot:
+			return false
+	var occupying_device := int(slot_devices.get(slot, -999))
+	if occupying_device != device and occupying_device != -999 and not is_device_joined(occupying_device):
+		_release_device_assignment(occupying_device)
 	var assigned_slot := get_assigned_slot(device)
 	if assigned_slot < 0:
 		assigned_slot = assign_device_slot(device, slot)
 	if assigned_slot != slot:
-		if device >= 0 and Input.get_connected_joypads().has(device):
-			return false
 		if not _move_device_to_slot(device, slot):
-			return false
-	for player in players:
-		if int(player["slot"]) == slot:
 			return false
 	var player_data := {
 		"device": device,
@@ -260,6 +246,7 @@ func remove_player(device: int) -> void:
 	for i in range(players.size()):
 		if players[i]["device"] == device:
 			players.remove_at(i)
+			_release_device_assignment(device)
 			return
 
 
@@ -284,6 +271,8 @@ func get_player_color(slot: int) -> Color:
 func clear_players() -> void:
 	players.clear()
 	replay_requested = false
+	for device in device_slots.keys():
+		_release_device_assignment(int(device))
 
 
 func reset_lives() -> void:

@@ -14,8 +14,9 @@
 [node name="Harpoon" unique_id=1084632099 instance=ExtResource("1_base")]
 scale = Vector2(0.24, 0.24)
 script = ExtResource("2_script")
-projectile_radius = 6.0
-projectile_range = 256.0
+projectile_radius = 10.0
+point_blank_radius = 40.0
+projectile_range = 300.0
 projectile_speed = 640.0
 return_speed = 800.0
 pull_speed = 370.0
@@ -27,7 +28,7 @@ charge_loop_sound = null
 charged_sound = null
 charged_impact_sound = ExtResource("9_flying_sound")
 charged_wave_scene = null
-charge_duration = 0.8
+charge_duration = 0.57
 charge_area_radius = 176.0
 charge_damage = 60.0
 charge_knockback = 700.0

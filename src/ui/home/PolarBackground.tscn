@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://41ta7j4sm43n"]
 
-[ext_resource type="Script" path="res://src/ui/home/polar_background.gd" id="1_background"]
-[ext_resource type="Texture2D" path="res://assets/textures/home/polar_coast.png" id="2_coast"]
-[ext_resource type="Texture2D" path="res://assets/textures/home/penguin_sentry.png" id="3_penguin"]
-[ext_resource type="Shader" path="res://src/ui/home/polar_water.gdshader" id="4_water"]
-[ext_resource type="Shader" path="res://src/ui/home/polar_snow.gdshader" id="5_snow"]
-[ext_resource type="Script" path="res://src/ui/home/scarf.gd" id="6_scarf"]
+[ext_resource type="Script" uid="uid://gadj1lddeh5r" path="res://src/ui/home/polar_background.gd" id="1_background"]
+[ext_resource type="Texture2D" uid="uid://ci7xf7wy6jugw" path="res://assets/textures/home/polar_coast.png" id="2_coast"]
+[ext_resource type="Texture2D" uid="uid://bf4std53o7ogd" path="res://assets/textures/home/penguin_sentry.png" id="3_penguin"]
+[ext_resource type="Shader" uid="uid://bfr2ahfxycnyg" path="res://src/ui/home/polar_water.gdshader" id="4_water"]
+[ext_resource type="Shader" uid="uid://dwq8gsbt3qitn" path="res://src/ui/home/polar_snow.gdshader" id="5_snow"]
+[ext_resource type="Script" uid="uid://em4ry81ptuqu" path="res://src/ui/home/scarf.gd" id="6_scarf"]
 
 [sub_resource type="ShaderMaterial" id="Water"]
 shader = ExtResource("4_water")
@@ -13,7 +13,7 @@ shader = ExtResource("4_water")
 [sub_resource type="ShaderMaterial" id="Snow"]
 shader = ExtResource("5_snow")
 
-[node name="PolarBackground" type="Control"]
+[node name="PolarBackground" type="Control" unique_id=1086415505]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,7 +23,8 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_background")
 
-[node name="Landscape" type="TextureRect" parent="."]
+[node name="Landscape" type="TextureRect" parent="." unique_id=1601224858]
+material = SubResource("Water")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,22 +32,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-material = SubResource("Water")
 texture = ExtResource("2_coast")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Scarf" type="Node2D" parent="."]
+[node name="Scarf" type="Node2D" parent="." unique_id=1376175429]
 script = ExtResource("6_scarf")
 
-[node name="Penguin" type="TextureRect" parent="."]
+[node name="Penguin" type="TextureRect" parent="." unique_id=714763363]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("3_penguin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Snow" type="ColorRect" parent="."]
+[node name="Snow" type="ColorRect" parent="." unique_id=1006059948]
+material = SubResource("Snow")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -54,4 +55,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-material = SubResource("Snow")

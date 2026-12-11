@@ -21,6 +21,22 @@
 [ext_resource type="Script" path="res://src/ui/character_selection/join_badge.gd" id="14_join"]
 
 [ext_resource type="PackedScene" path="res://src/ui/character_selection/ArenaCharacterPreview.tscn" id="15_arena_preview"]
+[ext_resource type="Texture2D" path="res://assets/ui/stats.png" id="16_stat_icons"]
+
+[sub_resource type="AtlasTexture" id="SpeedBootIcon"]
+atlas = ExtResource("16_stat_icons")
+region = Rect2(61, 177, 509, 387)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="ResistanceWeightIcon"]
+atlas = ExtResource("16_stat_icons")
+region = Rect2(773, 129, 492, 434)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="DamageSwordIcon"]
+atlas = ExtResource("16_stat_icons")
+region = Rect2(1499, 118, 455, 466)
+filter_clip = true
 
 [sub_resource type="ShaderMaterial" id="PortraitMaterial"]
 resource_local_to_scene = true
@@ -91,6 +107,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_kktns")
 theme_override_constants/separation = 8
 script = ExtResource("1_jce1r")
 characters = Array[ExtResource("2_7cru3")]([SubResource("Resource_672rp"), SubResource("Resource_h2xqw"), SubResource("Resource_5aohr"), SubResource("Resource_yla77")])
+speed_stat_icon = SubResource("SpeedBootIcon")
+damage_stat_icon = SubResource("DamageSwordIcon")
+resistance_stat_icon = SubResource("ResistanceWeightIcon")
 
 [node name="Card" type="PanelContainer" parent="."]
 layout_mode = 2

@@ -23,6 +23,10 @@ signal charge_progress_changed(progress: float, visible: bool)
 @export_range(0.0, 1200.0, 10.0) var charge_knockback := 700.0
 @export_range(0.0, 30.0, 0.5) var charge_camera_shake := 16.0
 
+@export_category("Melee Contact")
+## Also register a normal melee hit when an opponent is this close, regardless of aim direction.
+@export_range(0.0, 128.0, 1.0) var swing_contact_radius := 40.0
+
 var melee_data: MeleeWeaponData
 var swing_time_left := 0.0
 var swing_direction := Vector2.RIGHT
@@ -206,15 +210,27 @@ func _physics_process(delta: float) -> void:
 
 func apply_swing_hits() -> void:
 	# Include targets already overlapping when the damaging window opens.
+	_apply_swing_hits_in_shape(attack_shape, hitbox.global_position)
+	if swing_contact_radius <= 0.0:
+		return
+	var contact_shape := CircleShape2D.new()
+	contact_shape.radius = maxf(swing_contact_radius, attack_shape.radius)
+	_apply_swing_hits_in_shape(contact_shape, _get_attack_origin_position(), true)
+
+
+func _apply_swing_hits_in_shape(shape: Shape2D, position: Vector2, push_away_from_center: bool = false) -> void:
 	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = attack_shape
-	query.transform = hitbox.global_transform
+	query.shape = shape
+	query.transform = Transform2D(0.0, position)
 	query.collision_mask = hitbox.collision_mask
 	query.collide_with_areas = true
+	query.collide_with_bodies = true
 	if wielder is CollisionObject2D:
 		query.exclude = [wielder.get_rid()]
 	for result in get_world_2d().direct_space_state.intersect_shape(query, 64):
-		var target = result.collider
+		var target := result.collider as Node
+		if target == null:
+			continue
 		if target is Area2D:
 			var area_parent: Node = target.get_parent()
 			if area_parent != null and area_parent.has_method("receive_damage"):
@@ -225,11 +241,18 @@ func apply_swing_hits() -> void:
 		if hit_targets.has(target_id):
 			continue
 		hit_targets[target_id] = true
-		var accepted = target.receive_damage(get_effective_damage(), wielder, swing_direction)
+		var hit_direction := swing_direction
+		if push_away_from_center and target is Node2D:
+			var contact_direction: Vector2 = target.global_position - position
+			if not contact_direction.is_zero_approx():
+				hit_direction = contact_direction.normalized()
+		var damage := get_effective_damage()
+		var shield_damage := damage * melee_data.shield_damage_multiplier
+		var accepted = target.receive_damage(damage, wielder, hit_direction, shield_damage)
 		if accepted == true and target is Penguin:
 			play_impact_sound()
 			if melee_data.knockback > 0.0:
-				target.receive_push(swing_direction, melee_data.knockback)
+				target.receive_push(hit_direction, melee_data.knockback)
 
 
 func play_impact_sound() -> void:
@@ -241,12 +264,15 @@ func play_impact_sound() -> void:
 
 func update_hitbox(direction: Vector2) -> void:
 	# World-space geometry: the hammer's 0.1 visual scale must not shrink reach.
-	var origin := wielder.global_position if is_instance_valid(wielder) else global_position
-	if is_instance_valid(wielder):
-		var collision := wielder.get_node_or_null("Collision") as CollisionShape2D
-		if collision != null:
-			origin = collision.global_position
+	var origin := _get_attack_origin_position()
 	hitbox.global_transform = Transform2D(0.0, origin + direction * melee_data.attack_range)
+
+
+func _get_attack_origin_position() -> Vector2:
+	if not is_instance_valid(wielder):
+		return global_position
+	var collision := wielder.get_node_or_null("Collision") as CollisionShape2D
+	return collision.global_position if collision != null else wielder.global_position
 
 
 func cancel_attack() -> void:
@@ -274,6 +300,7 @@ func perform_charged_attack() -> void:
 	if charged_wave_scene != null and is_instance_valid(wielder.get_parent()):
 		play_charged_impact_sound()
 		var wave := charged_wave_scene.instantiate() as Node2D
+		wave.set_meta("match_end_effect_owner", wielder)
 		wielder.get_parent().add_child(wave)
 		wave.global_position = impact_point
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -304,7 +331,8 @@ func perform_charged_attack() -> void:
 			charge_damage * maxf(wielder.melee_power, 0.0),
 			MAX_CHARGED_ATTACK_DAMAGE
 		)
-		var accepted = target.receive_damage(effective_charge_damage, wielder, away_direction.normalized())
+		var shield_damage := effective_charge_damage * melee_data.shield_damage_multiplier
+		var accepted = target.receive_damage(effective_charge_damage, wielder, away_direction.normalized(), shield_damage)
 		if accepted == true:
 			if charge_knockback > 0.0:
 				target.receive_push(away_direction.normalized(), charge_knockback)

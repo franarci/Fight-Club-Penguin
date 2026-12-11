@@ -79,6 +79,8 @@ func run_checks() -> void:
 	cleanup_match(main)
 
 	main = create_match()
+	penguin(main, 0).current_health = 100.0
+	penguin(main, 1).current_health = 100.0
 	main._on_time_limit_reached()
 	assert(main.round_result.title.text == "Draw!")
 	assert(main.round_result.reason_label.text == "Time's up! Equal lives and HP.")

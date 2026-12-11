@@ -214,15 +214,36 @@ func _finish_round(winner_slot: int, reason: String = "") -> void:
 	orca_emergence.stop_events()
 	airdrop_manager.stop_events()
 	pause_menu.dismiss()
-	get_tree().paused = true
 	var winner: Penguin
 	for character in players.get_children():
 		var penguin := character.get_child(0) as Penguin
 		if penguin != null and penguin.player_index == winner_slot:
 			winner = penguin
 			break
+	for character in players.get_children():
+		var penguin := character.get_child(0) as Penguin
+		if penguin != null and penguin.is_eliminated and is_instance_valid(penguin.body):
+			penguin.body.process_mode = Node.PROCESS_MODE_ALWAYS
+	_preserve_winner_endgame_effects(winner)
+	get_tree().paused = true
 	$ArenaHUD.hide()
 	round_result.show_result(winner_slot, reason, $SharedCamera, winner)
+
+
+func _preserve_winner_endgame_effects(winner: Penguin) -> void:
+	if not is_instance_valid(winner):
+		return
+	var pending_nodes: Array[Node] = [self]
+	while not pending_nodes.is_empty():
+		var node: Node = pending_nodes.pop_back()
+		if node is Projectile:
+			var projectile := node as Projectile
+			if projectile.shooter == winner and projectile.continue_after_match_end:
+				projectile.process_mode = Node.PROCESS_MODE_ALWAYS
+		if node.has_meta("match_end_effect_owner") and node.get_meta("match_end_effect_owner") == winner:
+			node.process_mode = Node.PROCESS_MODE_ALWAYS
+		for child in node.get_children():
+			pending_nodes.append(child)
 
 
 func _replay_round() -> void:

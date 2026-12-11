@@ -1,20 +1,17 @@
 [gd_scene format=3 uid="uid://e533e5cmr8e3"]
 
 [ext_resource type="Script" uid="uid://b8yjifi3w36jb" path="res://src/ui/home/home.gd" id="1_home"]
-[ext_resource type="PackedScene" path="res://src/ui/home/PolarBackground.tscn" id="2_background"]
-[ext_resource type="FontFile" path="res://assets/fonts/press_start_2p/PressStart2P-Regular.ttf" id="3_font"]
-
+[ext_resource type="PackedScene" uid="uid://41ta7j4sm43n" path="res://src/ui/home/PolarBackground.tscn" id="2_background"]
+[ext_resource type="FontFile" uid="uid://bhgkcwpmscjsa" path="res://assets/fonts/press_start_2p/PressStart2P-Regular.ttf" id="3_font"]
 [ext_resource type="PackedScene" path="res://src/ui/options/AudioOptions.tscn" id="4_options"]
 
-[sub_resource type="StyleBoxFlat" id="ButtonNormal"]
-content_margin_left = 20.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.025, 0.075, 0.18, 1)
-shadow_color = Color(0.94, 0.12, 0.21, 0.95)
-shadow_size = 1
-shadow_offset = Vector2(4, 4)
+[sub_resource type="StyleBoxFlat" id="ButtonFocus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.96, 0.93, 1)
 
 [sub_resource type="StyleBoxFlat" id="ButtonHover"]
 content_margin_left = 20.0
@@ -23,6 +20,16 @@ content_margin_right = 20.0
 content_margin_bottom = 12.0
 bg_color = Color(0.06, 0.17, 0.33, 1)
 shadow_color = Color(0.94, 0.12, 0.21, 1)
+shadow_size = 1
+shadow_offset = Vector2(4, 4)
+
+[sub_resource type="StyleBoxFlat" id="ButtonNormal"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.025, 0.075, 0.18, 1)
+shadow_color = Color(0.94, 0.12, 0.21, 0.95)
 shadow_size = 1
 shadow_offset = Vector2(4, 4)
 
@@ -38,29 +45,21 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.94, 0.12, 0.21, 1)
 
-[sub_resource type="StyleBoxFlat" id="ButtonFocus"]
-bg_color = Color(0, 0, 0, 0)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.96, 0.93, 1)
-
 [sub_resource type="Theme" id="HomeTheme"]
 default_font = ExtResource("3_font")
 default_font_size = 24
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/styles/focus = SubResource("ButtonFocus")
+Button/styles/hover = SubResource("ButtonHover")
+Button/styles/normal = SubResource("ButtonNormal")
+Button/styles/pressed = SubResource("ButtonPressed")
 Label/colors/font_color = Color(0.025, 0.075, 0.18, 1)
 Label/colors/font_shadow_color = Color(0.94, 0.12, 0.21, 1)
 Label/constants/shadow_offset_x = 5
 Label/constants/shadow_offset_y = 5
-Button/colors/font_color = Color(1, 1, 1, 1)
-Button/colors/font_hover_color = Color(1, 1, 1, 1)
-Button/colors/font_focus_color = Color(1, 1, 1, 1)
-Button/colors/font_pressed_color = Color(1, 1, 1, 1)
-Button/styles/normal = SubResource("ButtonNormal")
-Button/styles/hover = SubResource("ButtonHover")
-Button/styles/pressed = SubResource("ButtonPressed")
-Button/styles/focus = SubResource("ButtonFocus")
 
 [node name="Home" type="Control" unique_id=1380580027]
 layout_mode = 3
@@ -72,7 +71,8 @@ grow_vertical = 2
 theme = SubResource("HomeTheme")
 script = ExtResource("1_home")
 
-[node name="Background" parent="." instance=ExtResource("2_background")]
+[node name="Background" parent="." unique_id=669753637 instance=ExtResource("2_background")]
+layout_mode = 1
 
 [node name="CenterContainer" type="MarginContainer" parent="." unique_id=172812648]
 layout_mode = 0
@@ -87,12 +87,12 @@ layout_mode = 2
 size_flags_horizontal = 0
 theme_override_constants/separation = 6
 
-[node name="Top" type="Label" parent="CenterContainer/VBoxContainer/Title"]
+[node name="Top" type="Label" parent="CenterContainer/VBoxContainer/Title" unique_id=952927640]
 layout_mode = 2
 theme_override_font_sizes/font_size = 58
 text = "FIGHT CLUB"
 
-[node name="Bottom" type="Label" parent="CenterContainer/VBoxContainer/Title"]
+[node name="Bottom" type="Label" parent="CenterContainer/VBoxContainer/Title" unique_id=284087753]
 layout_mode = 2
 theme_override_font_sizes/font_size = 80
 text = "PENGUIN"
@@ -109,6 +109,7 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "OPTIONS"
 
-[node name="AudioOptions" parent="." instance=ExtResource("4_options")]
+[node name="AudioOptions" parent="." unique_id=233885931 instance=ExtResource("4_options")]
+layout_mode = 1
 
 [connection signal="pressed" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_play_button_pressed"]

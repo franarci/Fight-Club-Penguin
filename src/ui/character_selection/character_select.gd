@@ -60,9 +60,7 @@ func _process(_delta: float) -> void:
 func activate_player_slot(device: int) -> void:
 	if returning_to_menu or game_starting or ready_dialog.visible:
 		return
-	var slot_index := PlayerManager.get_assigned_slot(device)
-	if slot_index < 0:
-		slot_index = PlayerManager.assign_device_slot(device)
+	var slot_index := PlayerManager.get_available_slot()
 	if slot_index < 0 or slot_index >= player_slots.size() or player_slots[slot_index].active:
 		return
 	if PlayerManager.join_player(device, slot_index):
@@ -142,9 +140,7 @@ func _update_footer() -> void:
 	else:
 		var unjoined: Array = []
 		for device in _available_devices():
-			var assigned_slot := PlayerManager.get_assigned_slot(device)
-			if assigned_slot < 0:
-				assigned_slot = PlayerManager.get_available_slot()
+			var assigned_slot := PlayerManager.get_available_slot()
 			if not PlayerManager.is_device_joined(device) and assigned_slot >= 0 and assigned_slot < player_slots.size() and not player_slots[assigned_slot].active:
 				unjoined.append(device)
 		if not unjoined.is_empty():
@@ -225,11 +221,13 @@ func _input(event: InputEvent) -> void:
 	if joining_inputs.has(device) or waiting_for_release:
 		return
 	var cancel: StringName = MultiplayerInput.get_action_name(device, "selection_cancel")
-	if not ready_dialog.visible and not PlayerManager.is_device_joined(device) and (event.is_pressed() or event is InputEventJoypadMotion):
+	if not PlayerManager.is_device_joined(device) and (event.is_pressed() or event is InputEventJoypadMotion):
 		if PlayerManager.players.is_empty() and event.is_action_pressed(cancel):
 			get_viewport().set_input_as_handled()
 			_return_to_menu()
 			return
+		if ready_dialog.visible:
+			_close_ready_dialog()
 		activate_player_slot(device)
 		var player := PlayerManager.get_player_by_device(device)
 		if not player.is_empty():

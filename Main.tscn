@@ -50,7 +50,7 @@ scale = Vector2(1.6, 1.6)
 position = Vector2(543.75, 135.625)
 
 [node name="Spawn2" type="Marker2D" parent="SpawnPoints" unique_id=2101652191]
-position = Vector2(419.375, 418.125)
+position = Vector2(211.25002, 350.625)
 
 [node name="Spawn3" type="Marker2D" parent="SpawnPoints" unique_id=53401844]
 position = Vector2(908.75, 318.125)

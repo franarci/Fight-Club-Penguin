@@ -49,7 +49,8 @@ const PLANE_DIRECTIONS := [
 @export_range(0.0, 3.0, 0.05) var reward_spawn_delay := 0.36
 @export_range(0.0, 1.0, 0.05) var fish_healing_fraction := 0.5
 @export_range(0.1, 60.0, 0.5) var shield_duration := 12.0
-@export_range(1, 20, 1) var shield_hits_to_break := 5
+## Total damage the shield can absorb. Each weapon's shield damage multiplier adjusts its contribution.
+@export_range(1.0, 1000.0, 1.0) var shield_max_health := 100.0
 ## Vertical travel in pixels; set to 0 to disable floating.
 @export_range(0.0, 30.0, 0.5) var reward_float_amplitude := 5.0
 ## Complete up-and-down cycles per second.
@@ -453,13 +454,14 @@ func _on_field_reward_collected(kind: FieldReward.RewardKind, penguin: Penguin, 
 			_reward_audio.play()
 			effect_scene = extra_life_effect_scene
 		FieldReward.RewardKind.ICE_SHIELD:
-			penguin.activate_shield(shield_duration, shield_hits_to_break, true)
+			penguin.activate_shield(shield_duration, shield_max_health, true)
 			_shield_form_audio.play()
 			effect_scene = shield_form_effect_scene
 			delay_shield_visual = true
 	var effect_sprite := _spawn_pickup_effect(penguin, effect_scene)
 	if delay_shield_visual:
 		if is_instance_valid(effect_sprite):
+			penguin.fit_shield_form_effect(effect_sprite)
 			effect_sprite.offset = shield_form_effect_offset
 			effect_sprite.animation_finished.connect(_on_shield_form_effect_finished.bind(effect_sprite, penguin), CONNECT_ONE_SHOT)
 		else:
@@ -522,7 +524,7 @@ func _crush_penguins_at(target: Vector2) -> Array[Penguin]:
 				continue
 			var normalized_feet_offset := (penguin.feet_marker.global_position - footprint_center) / footprint_half_extents
 			if normalized_feet_offset.length_squared() <= 1.0:
-				penguin.lose_life(false, true)
+				penguin.lose_life(false, true, false, "aplastamiento_caja_aerea")
 				if penguin.is_dead:
 					crushed_penguins.append(penguin)
 	return crushed_penguins

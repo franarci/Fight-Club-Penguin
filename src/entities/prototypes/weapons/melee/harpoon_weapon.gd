@@ -4,9 +4,13 @@ class_name HarpoonWeapon
 
 @export_category("Harpoon")
 @export_range(1.0, 32.0, 1.0) var projectile_radius := 6.0
+## Search radius around the Hunter for enemies already touching him when a charged harpoon launches.
+@export_range(0.0, 96.0, 1.0) var point_blank_radius := 40.0
 @export_range(32.0, 512.0, 8.0) var projectile_range := 256.0
 @export_range(32.0, 1600.0, 16.0) var projectile_speed := 640.0
 @export_range(32.0, 1600.0, 16.0) var return_speed := 800.0
+## Force-recover the harpoon after this many seconds if it cannot reach the hand. Set to 0 to disable.
+@export_range(0.0, 10.0, 0.25) var return_timeout := 2.0
 @export_range(0.0, 1000.0, 10.0) var pull_speed := 210.0
 @export_range(0.0, 32.0, 1.0) var stab_windup_distance := 6.0
 @export var harpoon_projectile_scene: PackedScene
@@ -115,11 +119,14 @@ func launch_harpoon() -> void:
 		swing_direction,
 		melee_data.sprite_frames,
 		projectile_radius,
+		point_blank_radius,
 		projectile_range,
 		projectile_speed,
 		return_speed,
+		return_timeout,
 		pull_speed,
 		get_effective_damage(),
+		get_effective_damage() * melee_data.shield_damage_multiplier,
 		hitbox.collision_mask,
 		rope_anchor_offset
 	)

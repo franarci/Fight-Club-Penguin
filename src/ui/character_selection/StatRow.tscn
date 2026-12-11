@@ -8,11 +8,13 @@ offset_bottom = 40.0
 theme_override_constants/separation = 8
 script = ExtResource("1_7q18k")
 
-[node name="NameLabel" type="Label" parent="." unique_id=1223249763]
+[node name="Icon" type="TextureRect" parent="." unique_id=1223249763]
 layout_mode = 2
-custom_minimum_size = Vector2(90, 0)
-theme_override_font_sizes/font_size = 14
-text = "Attribute"
+custom_minimum_size = Vector2(38, 32)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
 
 [node name="Bar" type="ProgressBar" parent="." unique_id=1030246110]
 custom_minimum_size = Vector2(0, 12)
