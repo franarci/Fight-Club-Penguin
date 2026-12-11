@@ -53,29 +53,12 @@ func _process(_delta: float) -> void:
 		if _selection_buttons_released():
 			waiting_for_release = false
 			_set_slots_processing(true)
-		return
-	check_keyboard_join()
-	check_gamepads_join()
-
-
-func check_keyboard_join() -> void:
-	if not PlayerManager.is_device_joined(-1) and MultiplayerInput.is_action_just_pressed(-1, "player_join"):
-		activate_player_slot(-1)
-
-
-func check_gamepads_join() -> void:
-	for device in Input.get_connected_joypads():
-		if not PlayerManager.is_device_joined(device) and MultiplayerInput.device_actions.has(device):
-			if MultiplayerInput.is_action_just_pressed(device, "player_join"):
-				activate_player_slot(device)
 
 
 func activate_player_slot(device: int) -> void:
 	if returning_to_menu or game_starting or ready_dialog.visible:
 		return
-	var slot_index := PlayerManager.get_assigned_slot(device)
-	if slot_index < 0:
-		slot_index = PlayerManager.assign_device_slot(device)
+	var slot_index := PlayerManager.get_available_slot()
 	if slot_index < 0 or slot_index >= player_slots.size() or player_slots[slot_index].active:
 		return
 	if PlayerManager.join_player(device, slot_index):
@@ -155,9 +138,7 @@ func _update_footer() -> void:
 	else:
 		var unjoined: Array = []
 		for device in _available_devices():
-			var assigned_slot := PlayerManager.get_assigned_slot(device)
-			if assigned_slot < 0:
-				assigned_slot = PlayerManager.get_available_slot()
+			var assigned_slot := PlayerManager.get_available_slot()
 			if not PlayerManager.is_device_joined(device) and assigned_slot >= 0 and assigned_slot < player_slots.size() and not player_slots[assigned_slot].active:
 				unjoined.append(device)
 		if not unjoined.is_empty():
@@ -233,6 +214,14 @@ func _input(event: InputEvent) -> void:
 			return
 	elif not event is InputEventKey:
 		return
+	if not waiting_for_release and not PlayerManager.is_device_joined(device):
+		var join_action: StringName = MultiplayerInput.get_action_name(device, "player_join")
+		if event.is_action_pressed(join_action) and PlayerManager.get_available_slot() >= 0:
+			if ready_dialog.visible:
+				_close_ready_dialog()
+			get_viewport().set_input_as_handled()
+			activate_player_slot(device)
+			return
 	var cancel: StringName = MultiplayerInput.get_action_name(device, "selection_cancel")
 	if ready_dialog.visible:
 		get_viewport().set_input_as_handled()
