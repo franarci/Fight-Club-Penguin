@@ -109,9 +109,11 @@ pause={
 
 [online]
 
-signaling_url="ws://127.0.0.1:9080"
+signaling_url="ws://100.104.16.108"
 signaling_port=9080
-ice_servers=[{"urls": ["stun:stun.l.google.com:19302"]}]
+ice_servers=[{
+"urls": ["stun:stun.l.google.com:19302"]
+}]
 
 [physics]
 
