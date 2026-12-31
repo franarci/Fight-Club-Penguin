@@ -34,6 +34,9 @@ var is_ready := false
 signal ready_changed
 signal preview_changed
 var active := false
+var local_controlled := true
+var network_character_key := ""
+var network_peer_id := 0
 var join_blocked := false
 var border_style: StyleBoxFlat
 var player_border_color: Color
@@ -46,10 +49,14 @@ var border_visible := true
 	#$PlayerLabel.text = "PLAYER %d" % (player_index + 1)
 #
 	##update_character()
-func activate(p_device: int, player_number: int) -> void:
-	is_ready = false
+func activate(p_device: int, player_number: int, p_local_controlled: bool = true,
+		p_character_key: String = "", p_ready: bool = false, p_peer_id: int = 0) -> void:
+	is_ready = p_ready
 	active = true
 	device = p_device
+	local_controlled = p_local_controlled
+	network_character_key = p_character_key
+	network_peer_id = p_peer_id
 
 	select_button.text = "Select"
 	configure_slot(player_number)
@@ -60,22 +67,80 @@ func activate(p_device: int, player_number: int) -> void:
 	preview_area.show()
 	arena_preview.show()
 	stats_container.show()
-	navigation.visible = true
-	prev_button.show()
-	next_button.show()
-	selected_character = 0
+	navigation.visible = local_controlled
+	prev_button.visible = local_controlled and not is_ready
+	next_button.visible = local_controlled and not is_ready
+	select_button.visible = local_controlled
+	selected_character = _find_character_index(p_character_key)
 	update_character_preview()
+	_update_online_ready_badge()
 	set_border_visible(true)
-	border_blink_timer.start()
+	if local_controlled and not is_ready:
+		border_blink_timer.start()
+	else:
+		border_blink_timer.stop()
+
+
+func apply_online_state(p_character_key: String, p_ready: bool) -> void:
+	if not active:
+		return
+	if local_controlled and not p_ready:
+		is_ready = false
+		if not p_character_key.is_empty():
+			network_character_key = p_character_key
+		prev_button.visible = true
+		next_button.visible = true
+		select_button.visible = true
+		update_character_preview()
+		_update_online_ready_badge()
+		border_blink_timer.start()
+		set_border_visible(true)
+		return
+	var next_index := _find_character_index(p_character_key)
+	if next_index >= 0:
+		selected_character = next_index
+	network_character_key = p_character_key
+	is_ready = p_ready
+	prev_button.visible = local_controlled and not is_ready
+	next_button.visible = local_controlled and not is_ready
+	select_button.visible = local_controlled
+	update_character_preview()
+	_update_online_ready_badge()
+	if not local_controlled or is_ready:
+		border_blink_timer.stop()
+	else:
+		border_blink_timer.start()
+	set_border_visible(true)
+
+
+func _find_character_index(character_key: String) -> int:
+	if character_key.is_empty():
+		return 0
+	for index in range(characters.size()):
+		if characters[index].key == character_key:
+			return index
+	return 0
+
+
+func _update_online_ready_badge() -> void:
+	if local_controlled:
+		ready_badge.text = "READY"
+		ready_badge.visible = is_ready
+	else:
+		ready_badge.text = "READY" if is_ready else "CHOOSING"
+		ready_badge.show()
 
 func deactivate() -> void:
 	join_blocked = false
 	is_ready = false
-	if active:
+	if active and local_controlled and not PlayerManager.online_mode:
 		PlayerManager.remove_player(device)
 		
 	active = false
 	device = -99
+	local_controlled = true
+	network_character_key = ""
+	network_peer_id = 0
 
 	player_label.text = "PRESS\nANY KEY"
 
@@ -120,7 +185,7 @@ func prev():
 	update_character_preview()
 
 func _process(_delta: float) -> void:
-	if not active or join_blocked:
+	if not active or not local_controlled or join_blocked:
 		return
 
 	if not is_ready:
@@ -138,6 +203,9 @@ func _process(_delta: float) -> void:
 		
 func confirm_character() -> void:
 	if not active or is_ready or not characters[selected_character].selectable:
+		return
+	if PlayerManager.online_mode:
+		OnlineSession.submit_character_choice(characters[selected_character].key, true)
 		return
 
 	is_ready = true
@@ -160,6 +228,10 @@ func confirm_character() -> void:
 
 func cancel_selection() -> void:
 	if not active:
+		return
+	if PlayerManager.online_mode:
+		if local_controlled and is_ready:
+			OnlineSession.submit_character_choice(network_character_key, false)
 		return
 
 	if is_ready:
@@ -238,7 +310,7 @@ func _on_select_pressed() -> void:
 func update_character_preview() -> void:
 	var data: CharacterData = characters[selected_character]
 
-	player_label.text = data.key
+	player_label.text = "WAITING..." if not local_controlled and network_character_key.is_empty() else data.key
 	character.texture = data.Img
 	arena_preview.show_character(data.character_scene, player_border_color)
 	var portrait_material := character.material as ShaderMaterial

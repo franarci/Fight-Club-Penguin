@@ -67,6 +67,19 @@ func set_aim_direction(direction: Vector2) -> void:
 
 	update_weapon_visual()
 
+
+func is_wielder_action_pressed(action: StringName) -> bool:
+	return is_instance_valid(wielder) and wielder.has_method("is_input_action_pressed") and bool(wielder.call("is_input_action_pressed", action))
+
+
+func is_wielder_action_just_pressed(action: StringName) -> bool:
+	return is_instance_valid(wielder) and wielder.has_method("is_input_action_just_pressed") and bool(wielder.call("is_input_action_just_pressed", action))
+
+
+func is_wielder_action_just_released(action: StringName) -> bool:
+	return is_instance_valid(wielder) and wielder.has_method("is_input_action_just_released") and bool(wielder.call("is_input_action_just_released", action))
+
+
 func snap_to_8_directions(direction: Vector2) -> Vector2i:
 	var step := PI / 4.0
 

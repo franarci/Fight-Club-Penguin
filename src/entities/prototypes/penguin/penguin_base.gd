@@ -258,6 +258,7 @@ func _get_texture_alpha_bounds(texture: Texture2D) -> Rect2:
 
 var player_index: int
 var device: int
+var player_input: PlayerInputSource
 
 @export_category("Movement")
 @export var base_speed: float = 180.0
@@ -379,6 +380,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or is_dead:
 		return
+	if player_input != null:
+		player_input.advance_network_frame(delta)
 
 	protection_left = maxf(0.0, protection_left - delta)
 	if shield_active:
@@ -422,15 +425,63 @@ func _physics_process(delta: float) -> void:
 
 
 func get_input_direction() -> Vector2:
-	# Resolve at runtime: the input plugin temporarily unregisters its autoload
-	# during editor shutdown, while this @tool script is still loaded.
-	return get_node("/root/MultiplayerInput").get_vector(
-		device,
-		"left",
-		"right",
-		"up",
-		"down"
-	)
+	if player_input == null:
+		return Vector2.ZERO
+	return player_input.get_direction_vector()
+
+
+func is_input_action_pressed(action: StringName) -> bool:
+	return player_input != null and player_input.is_action_pressed(action)
+
+
+func is_input_action_just_pressed(action: StringName) -> bool:
+	return player_input != null and player_input.is_action_just_pressed(action)
+
+
+func is_input_action_just_released(action: StringName) -> bool:
+	return player_input != null and player_input.is_action_just_released(action)
+
+
+func capture_network_input_frame() -> Dictionary:
+	if player_input == null:
+		return {}
+	return player_input.capture_network_frame()
+
+
+func apply_network_input_frame(frame: Dictionary) -> void:
+	if player_input == null:
+		player_input = PlayerInputSource.new(device)
+	player_input.apply_network_frame(frame)
+
+
+func apply_authoritative_transform(snapshot: Dictionary, locally_controlled: bool) -> void:
+	var correction := Vector2.ZERO
+	var authoritative_position: Variant = snapshot.get("position", global_position)
+	if authoritative_position is Vector2:
+		correction = authoritative_position - global_position
+		if correction.length() > 180.0:
+			global_position = authoritative_position
+		else:
+			global_position += correction * (0.25 if locally_controlled else 0.7)
+	var authoritative_velocity: Variant = snapshot.get("velocity", velocity)
+	if authoritative_velocity is Vector2:
+		velocity = authoritative_velocity
+	var authoritative_facing := StringName(str(snapshot.get("facing", facing)))
+	var facing_changed := authoritative_facing != facing
+	if facing_changed:
+		facing = authoritative_facing
+		if arm != null:
+			arm.visible = facing == &"right"
+	var authoritative_state := StringName(str(snapshot.get("movement_state", "")))
+	if not authoritative_state.is_empty() and movement_state_machine.current_state != null:
+		var current_state_name := StringName(str(movement_state_machine.current_state.name))
+		if current_state_name != authoritative_state and (not locally_controlled or correction.length() > 32.0):
+			movement_state_machine.change_state(authoritative_state)
+		elif facing_changed:
+			play_animation(StringName(String(current_state_name).to_lower()))
+	var authoritative_aim: Variant = snapshot.get("aim_direction", Vector2.ZERO)
+	if authoritative_aim is Vector2 and authoritative_aim != Vector2.ZERO and is_instance_valid(current_weapon):
+		current_weapon.set_aim_direction(authoritative_aim)
 
 
 # -------------------------
@@ -568,6 +619,7 @@ func setup(
 
 	player_index = p_player_index
 	device = p_device
+	player_input = PlayerInputSource.new(p_device)
 	setup_completed = true
 
 	if is_node_ready():
@@ -1161,6 +1213,10 @@ func _on_body_animation_finished() -> void:
 
 func rebind_device(new_device: int) -> void:
 	device = new_device
+	if player_input == null:
+		player_input = PlayerInputSource.new(new_device)
+	else:
+		player_input.set_local_device(new_device)
 	if is_instance_valid(current_weapon):
 		current_weapon.device = new_device
 

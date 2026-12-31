@@ -22,6 +22,7 @@ var dialog_dismissed := false
 var dialog_armed := false
 var waiting_for_release := false
 var joining_inputs: Dictionary = {}
+var online_selection_mode := false
 
 
 func _ready() -> void:
@@ -33,10 +34,16 @@ func _ready() -> void:
 		slot.configure_slot(index)
 		slot.preview_changed.connect(_update_footer)
 		slot.deactivate()
-	for player in PlayerManager.players.duplicate():
-		var slot_index := int(player["slot"])
-		if slot_index >= 0 and slot_index < player_slots.size():
-			player_slots[slot_index].activate(int(player["device"]), slot_index)
+	online_selection_mode = OnlineSession.selection_started and OnlineSession.state == OnlineSession.State.IN_ROOM
+	if online_selection_mode:
+		OnlineSession.player_roster_changed.connect(_on_online_roster_changed)
+		OnlineSession.match_start_requested.connect(_on_online_match_start_requested)
+		_apply_online_roster(OnlineSession.player_roster)
+	else:
+		for player in PlayerManager.players.duplicate():
+			var slot_index := int(player["slot"])
+			if slot_index >= 0 and slot_index < player_slots.size():
+				player_slots[slot_index].activate(int(player["device"]), slot_index)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	ready_accept.pressed.connect(finish_character_selection)
 	ready_cancel.pressed.connect(_dismiss_ready_dialog)
@@ -46,6 +53,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_release_join_inputs()
 	if returning_to_menu or game_starting:
+		return
+	if online_selection_mode:
+		if OnlineSession.is_host and are_all_players_ready():
+			var local_player := PlayerManager.get_player_by_peer(OnlineSession.local_peer_id)
+			if not local_player.is_empty() and MultiplayerInput.is_action_just_pressed(int(local_player["device"]), "player_join"):
+				OnlineSession.request_match_start()
 		return
 	if ready_dialog.visible:
 		if _selection_buttons_released():
@@ -114,12 +127,32 @@ func _refresh_selection() -> void:
 	if ready_dialog.visible and not are_all_players_ready():
 		_close_ready_dialog()
 	_update_footer()
+	if online_selection_mode:
+		ready_dialog.hide()
+		minimum_players_hint.text = "ALL FIGHTERS READY" if are_all_players_ready() else "WAITING FOR ALL PLAYERS TO CHOOSE"
+		minimum_players_hint.visible = true
+		return
 	if are_all_players_ready() and not dialog_dismissed and not ready_dialog.visible:
 		_open_ready_dialog.call_deferred()
 
 
 func _update_footer() -> void:
 	_clear_children(footer_actions)
+	if online_selection_mode:
+		var local_player := PlayerManager.get_player_by_peer(OnlineSession.local_peer_id)
+		if are_all_players_ready():
+			if OnlineSession.is_host and not local_player.is_empty():
+				_add_prompt(footer_actions, "Start match", [int(local_player["device"])], ["player_join"])
+			else:
+				_add_prompt(footer_actions, "Waiting for host to start", [], [])
+		elif local_player.is_empty():
+			_add_prompt(footer_actions, "Waiting for your player slot", [], [])
+		elif bool(local_player.get("ready", false)):
+			_add_prompt(footer_actions, "Change character", [int(local_player["device"])], ["selection_cancel"])
+			_add_prompt(footer_actions, "Waiting for everyone", [], [])
+		else:
+			_add_prompt(footer_actions, "Select character", [int(local_player["device"])], ["selection_accept"])
+		return
 	var choosing: Array = []
 	var can_select: Array = []
 	for player in PlayerManager.players:
@@ -197,6 +230,8 @@ func _set_slots_processing(enabled: bool) -> void:
 
 
 func finish_character_selection() -> void:
+	if online_selection_mode:
+		return
 	if returning_to_menu or game_starting or not ready_dialog.visible or not are_all_players_ready():
 		return
 	game_starting = true
@@ -207,6 +242,8 @@ func finish_character_selection() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if online_selection_mode:
+		return
 	if returning_to_menu or game_starting or not is_visible_in_tree() or event.is_echo():
 		return
 	var device := -1
@@ -274,6 +311,49 @@ func _return_to_menu() -> void:
 	set_process(false)
 	PlayerManager.clear_players()
 	get_tree().change_scene_to_file.call_deferred("res://src/ui/home/Home.tscn")
+
+
+func _on_online_roster_changed(roster: Array) -> void:
+	if online_selection_mode and not returning_to_menu and not game_starting:
+		_apply_online_roster(roster)
+
+
+func _on_online_match_start_requested() -> void:
+	if not online_selection_mode or returning_to_menu or game_starting:
+		return
+	game_starting = true
+	set_process(false)
+	_set_slots_processing(false)
+	hide()
+	selection_finished.emit()
+
+
+func _apply_online_roster(roster: Array) -> void:
+	var character_lookup: Dictionary = {}
+	for character_data in player_slots[0].characters:
+		character_lookup[character_data.key] = character_data
+	PlayerManager.apply_online_roster(roster, OnlineSession.local_peer_id, character_lookup)
+	var players_by_slot: Dictionary = {}
+	for player in roster:
+		if player is Dictionary:
+			players_by_slot[int(player.get("slot", -1))] = player
+	for slot_index in range(player_slots.size()):
+		var slot := player_slots[slot_index]
+		if not players_by_slot.has(slot_index):
+			if slot.active:
+				slot.deactivate()
+			continue
+		var player: Dictionary = players_by_slot[slot_index]
+		var peer_id := int(player.get("peer_id", 0))
+		var local_controlled := peer_id == OnlineSession.local_peer_id
+		var device := -1 if local_controlled else -10000 - peer_id
+		var character_key := str(player.get("character_key", ""))
+		var is_ready := bool(player.get("ready", false))
+		if not slot.active or slot.network_peer_id != peer_id:
+			slot.activate(device, slot_index, local_controlled, character_key, is_ready, peer_id)
+		else:
+			slot.apply_online_state(character_key, is_ready)
+	_refresh_selection()
 
 func _release_join_inputs() -> void:
 	for device in joining_inputs.keys():

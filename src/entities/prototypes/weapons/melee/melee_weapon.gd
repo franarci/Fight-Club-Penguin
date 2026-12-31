@@ -90,13 +90,12 @@ func _process(_delta: float) -> void:
 			configure_swing_timing(preview_weapon_data)
 			apply_swing_visual(preview_swing_progress * total_swing_duration(), preview_weapon_data)
 		return
-	var multiplayer_input = get_node("/root/MultiplayerInput")
 	if is_charging:
-		if multiplayer_input.is_action_pressed(device, "attack"):
+		if is_wielder_action_pressed("attack"):
 			update_charge(_delta)
-		elif multiplayer_input.is_action_just_released(device, "attack"):
+		elif is_wielder_action_just_released("attack"):
 			finish_charge()
-	elif can_attack and multiplayer_input.is_action_just_pressed(device, "attack"):
+	elif can_attack and is_wielder_action_just_pressed("attack"):
 		begin_charge()
 
 

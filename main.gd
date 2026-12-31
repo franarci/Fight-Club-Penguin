@@ -20,6 +20,7 @@ const PLAYER_DEPTH_Z_LIMIT := 4090
 var round_started := false
 var round_finished := false
 var time_limit_pending := false
+var online_snapshot_elapsed := 0.0
 @onready var spawn_1: Marker2D = $SpawnPoints/Spawn1
 @onready var spawn_2: Marker2D = $SpawnPoints/Spawn2
 @onready var spawn_3: Marker2D = $SpawnPoints/Spawn3
@@ -47,6 +48,8 @@ func _ready() -> void:
 	pause_menu.recovery_slot_requested.connect(gamepad_recovery.choose_slot)
 	gamepad_recovery.recovery_changed.connect(_on_recovery_changed)
 	gamepad_recovery.device_reassigned.connect(_on_device_reassigned)
+	OnlineSession.game_input_received.connect(_on_game_input_received)
+	OnlineSession.game_snapshot_received.connect(_on_game_snapshot_received)
 	if PlayerManager.replay_requested:
 		PlayerManager.replay_requested = false
 		prepare_match.call_deferred(true)
@@ -55,6 +58,13 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not round_started:
 		return
+	if OnlineSession.state == OnlineSession.State.IN_ROOM and OnlineSession.match_started:
+		_send_online_game_input()
+		if OnlineSession.is_host:
+			online_snapshot_elapsed += _delta
+			if online_snapshot_elapsed >= 0.05:
+				online_snapshot_elapsed = fmod(online_snapshot_elapsed, 0.05)
+				OnlineSession.send_authoritative_snapshot(_build_online_snapshot())
 	for character in players.get_children():
 		if not character is Node2D or character.get_child_count() == 0:
 			continue
@@ -66,12 +76,82 @@ func _process(_delta: float) -> void:
 		var depth := roundi(penguin.feet_marker.global_position.y * PLAYER_DEPTH_Z_PER_PIXEL)
 		character.z_index = clampi(depth, -PLAYER_DEPTH_Z_LIMIT, PLAYER_DEPTH_Z_LIMIT)
 
+
+func _send_online_game_input() -> void:
+	var player_data := PlayerManager.get_player_by_peer(OnlineSession.local_peer_id)
+	if player_data.is_empty():
+		return
+	var penguin := _get_penguin_for_slot(int(player_data["slot"]))
+	if penguin != null:
+		OnlineSession.send_game_input_frame(penguin.capture_network_input_frame())
+
+
+func _on_game_input_received(peer_id: int, frame: Dictionary) -> void:
+	if not round_started or peer_id == OnlineSession.local_peer_id:
+		return
+	var player_data := PlayerManager.get_player_by_peer(peer_id)
+	if player_data.is_empty():
+		return
+	var penguin := _get_penguin_for_slot(int(player_data["slot"]))
+	if penguin != null:
+		penguin.apply_network_input_frame(frame)
+
+
+func _build_online_snapshot() -> Array:
+	var snapshot: Array = []
+	for player_data in PlayerManager.players:
+		var slot := int(player_data.get("slot", -1))
+		var penguin := _get_penguin_for_slot(slot)
+		if penguin == null:
+			continue
+		var movement_state := ""
+		if penguin.movement_state_machine.current_state != null:
+			movement_state = str(penguin.movement_state_machine.current_state.name)
+		snapshot.append({
+			"peer_id": int(player_data.get("peer_id", 0)),
+			"slot": slot,
+			"position": penguin.global_position,
+			"velocity": penguin.velocity,
+			"facing": str(penguin.facing),
+			"movement_state": movement_state,
+			"aim_direction": penguin.current_weapon.aim_direction if is_instance_valid(penguin.current_weapon) else Vector2.ZERO,
+		})
+	return snapshot
+
+
+func _on_game_snapshot_received(snapshot: Array) -> void:
+	if OnlineSession.is_host or not round_started:
+		return
+	for entry_value in snapshot:
+		if not entry_value is Dictionary:
+			continue
+		var entry: Dictionary = entry_value
+		var peer_id := int(entry.get("peer_id", 0))
+		var slot := int(entry.get("slot", -1))
+		var penguin := _get_penguin_for_slot(slot)
+		if penguin == null:
+			continue
+		penguin.apply_authoritative_transform(entry, peer_id == OnlineSession.local_peer_id)
+
+
+func _get_penguin_for_slot(slot: int) -> Penguin:
+	if slot < 0:
+		return null
+	for character in players.get_children():
+		if character.get_child_count() == 0:
+			continue
+		var penguin := character.get_child(0) as Penguin
+		if penguin != null and penguin.player_index == slot:
+			return penguin
+	return null
+
 func prepare_match(skip_tutorial: bool = false) -> void:
 	if round_started:
 		return
 	start_game()
 	get_tree().paused = true
-	pre_match.open(skip_tutorial)
+	var online_match_started := OnlineSession.state == OnlineSession.State.IN_ROOM and OnlineSession.match_started
+	pre_match.open(skip_tutorial or online_match_started)
 
 
 func _on_tutorial_completed() -> void:
@@ -257,6 +337,7 @@ func _replay_round() -> void:
 func _return_to_menu() -> void:
 	if not round_finished and not get_tree().paused:
 		return
+	OnlineSession.disconnect_from_room()
 	PlayerManager.clear_players()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://src/ui/home/Home.tscn")

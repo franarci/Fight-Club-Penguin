@@ -15,6 +15,7 @@ const PLAYER_COLORS := [
 ]
 
 var players: Array[Dictionary] = []
+var online_mode := false
 var replay_requested := false
 var device_slots: Dictionary = {}
 var device_identity_keys: Dictionary = {}
@@ -264,15 +265,48 @@ func get_player_by_device(device: int) -> Dictionary:
 	return {}
 
 
+func get_player_by_peer(peer_id: int) -> Dictionary:
+	for player in players:
+		if int(player.get("peer_id", 0)) == peer_id:
+			return player
+	return {}
+
+
 func get_player_color(slot: int) -> Color:
 	return PLAYER_COLORS[slot]
 
 
 func clear_players() -> void:
 	players.clear()
+	online_mode = false
 	replay_requested = false
 	for device in device_slots.keys():
 		_release_device_assignment(int(device))
+
+
+func apply_online_roster(roster: Array, local_peer_id: int, character_lookup: Dictionary) -> void:
+	players.clear()
+	online_mode = true
+	for entry_value in roster:
+		if not (entry_value is Dictionary):
+			continue
+		var entry: Dictionary = entry_value
+		var peer_id := int(entry.get("peer_id", 0))
+		var slot := int(entry.get("slot", -1))
+		if peer_id <= 0 or slot < 0 or slot >= MAX_PLAYERS:
+			continue
+		var character: CharacterData = character_lookup.get(str(entry.get("character_key", ""))) as CharacterData
+		var is_local := peer_id == local_peer_id
+		var device := -1 if is_local else -10000 - peer_id
+		players.append({
+			"device": device,
+			"peer_id": peer_id,
+			"slot": slot,
+			"character": character,
+			"ready": bool(entry.get("ready", false)),
+			"lives": STARTING_LIVES,
+			"local_controlled": is_local,
+		})
 
 
 func reset_lives() -> void:

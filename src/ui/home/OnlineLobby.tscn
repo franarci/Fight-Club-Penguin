@@ -1,0 +1,131 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/home/online_lobby.gd" id="1_script"]
+[ext_resource type="Theme" path="res://src/ui/character_selection/dossier_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/press_start_2p/PressStart2P-Regular.ttf" id="3_font"]
+
+[sub_resource type="StyleBoxFlat" id="PanelStyle"]
+bg_color = Color(0.025, 0.065, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.65, 0.8, 0.92, 1)
+shadow_color = Color(0, 0.02, 0.06, 0.6)
+shadow_size = 8
+shadow_offset = Vector2(4, 6)
+
+[node name="OnlineLobby" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+z_index = 21
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.02, 0.06, 0.8)
+
+[node name="Center" type="CenterContainer" parent="Dim"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Dim/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="Margin" type="MarginContainer" parent="Dim/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="Content" type="VBoxContainer" parent="Dim/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Dim/Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 22
+text = "ONLINE ROOM"
+horizontal_alignment = 1
+
+[node name="Intro" type="Label" parent="Dim/Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.84, 0.94, 1)
+theme_override_font_sizes/font_size = 14
+text = "Create a room or enter a friend's six-character code."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="JoinRow" type="HBoxContainer" parent="Dim/Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CodeInput" type="LineEdit" parent="Dim/Center/Panel/Margin/Content/JoinRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "ROOM CODE"
+max_length = 6
+alignment = 1
+
+[node name="JoinButton" type="Button" parent="Dim/Center/Panel/Margin/Content/JoinRow"]
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+text = "JOIN"
+
+[node name="CreateRoom" type="Button" parent="Dim/Center/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "CREATE ROOM"
+
+[node name="RoomDetails" type="VBoxContainer" parent="Dim/Center/Panel/Margin/Content"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RoomCode" type="Label" parent="Dim/Center/Panel/Margin/Content/RoomDetails"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.66, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 20
+text = "ROOM CODE: ------"
+horizontal_alignment = 1
+
+[node name="Members" type="Label" parent="Dim/Center/Panel/Margin/Content/RoomDetails"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Players: 0 / 4"
+horizontal_alignment = 1
+
+[node name="StartSelection" type="Button" parent="Dim/Center/Panel/Margin/Content/RoomDetails"]
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "CHOOSE FIGHTERS"
+
+[node name="Back" type="Button" parent="Dim/Center/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "BACK"
+

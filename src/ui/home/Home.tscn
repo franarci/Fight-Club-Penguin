@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://41ta7j4sm43n" path="res://src/ui/home/PolarBackground.tscn" id="2_background"]
 [ext_resource type="FontFile" uid="uid://bhgkcwpmscjsa" path="res://assets/fonts/press_start_2p/PressStart2P-Regular.ttf" id="3_font"]
 [ext_resource type="PackedScene" path="res://src/ui/options/AudioOptions.tscn" id="4_options"]
+[ext_resource type="PackedScene" path="res://src/ui/home/OnlineLobby.tscn" id="5_online_lobby"]
 
 [sub_resource type="StyleBoxFlat" id="ButtonFocus"]
 bg_color = Color(0, 0, 0, 0)
@@ -101,7 +102,13 @@ text = "PENGUIN"
 custom_minimum_size = Vector2(380, 68)
 layout_mode = 2
 size_flags_horizontal = 0
-text = "PLAY"
+text = "LOCAL PLAY"
+
+[node name="OnlineButton" type="Button" parent="CenterContainer/VBoxContainer"]
+custom_minimum_size = Vector2(380, 68)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "ONLINE"
 
 [node name="OptionsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1568705128]
 custom_minimum_size = Vector2(380, 68)
@@ -110,6 +117,9 @@ size_flags_horizontal = 0
 text = "OPTIONS"
 
 [node name="AudioOptions" parent="." unique_id=233885931 instance=ExtResource("4_options")]
+layout_mode = 1
+
+[node name="OnlineLobby" parent="." instance=ExtResource("5_online_lobby")]
 layout_mode = 1
 
 [connection signal="pressed" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_play_button_pressed"]

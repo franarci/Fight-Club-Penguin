@@ -43,10 +43,10 @@ func _process(delta: float) -> void:
 		return
 
 	if ranged_data.automatic:
-		if get_node("/root/MultiplayerInput").is_action_pressed(device, "attack"):
+		if is_wielder_action_pressed("attack"):
 			try_attack()
 	else:
-		if get_node("/root/MultiplayerInput").is_action_just_pressed(device, "attack"):
+		if is_wielder_action_just_pressed("attack"):
 			try_attack()
 
 
@@ -72,10 +72,10 @@ func _process_magazine(delta: float) -> void:
 			attack()
 		return
 	if ranged_data.automatic:
-		if get_node("/root/MultiplayerInput").is_action_pressed(device, "attack"):
+		if is_wielder_action_pressed("attack"):
 			try_attack()
 	else:
-		if get_node("/root/MultiplayerInput").is_action_just_pressed(device, "attack"):
+		if is_wielder_action_just_pressed("attack"):
 			try_attack()
 
 
